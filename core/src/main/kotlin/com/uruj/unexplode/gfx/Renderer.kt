@@ -1,0 +1,176 @@
+package com.uruj.unexplode.gfx
+
+import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.graphics.GL20
+import com.badlogic.gdx.graphics.Mesh
+import com.badlogic.gdx.graphics.PerspectiveCamera
+import com.badlogic.gdx.graphics.glutils.FrameBuffer
+import com.badlogic.gdx.graphics.glutils.ShaderProgram
+import com.badlogic.gdx.math.Matrix4
+import com.badlogic.gdx.math.Vector3
+import com.badlogic.gdx.utils.Disposable
+import com.uruj.unexplode.sim.*
+import java.util.Random
+import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
+
+/** Draws one frame: what the wet road mirrors, the street, the road, the sky, then fire, smoke and light, then glow and film. */
+class Renderer : Disposable {
+    private val full = FullScreen(); private val noise = Noise.fields(); private val white = Noise.white(); private val bloom = Bloom(full)
+    private val sBlock = Gl.shader("block", "block"); private val sMirror = Gl.shader("block", "block", "MIRROR"); private val sThread = Gl.shader("thread", "thread"); private val sPuff = Gl.shader("puff", "puff"); private val sSky = Gl.shader("sky", "sky"); private val sRoad = Gl.shader("road", "road"); private val sShip = Gl.shader("ship", "ship"); private val sTrail = Gl.shader("trail", "trail"); private val sEmber = Gl.shader("ember", "ember"); private val sOrb = Gl.shader("orb", "orb"); private val sRays = Gl.shader("full", "rays"); private val sFinal = Gl.shader("full", "final")
+    private val corner = floatArrayOf(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f); private val ribbon = floatArrayOf(-1f, 0f, 1f, 0f, -1f, 1f, 1f, 1f)
+    private fun inst(m: Mesh, most: Int) = m.enableInstancedRendering(true, most, Gl.attr(4, "i_home"), Gl.attr(4, "i_size"), Gl.attr(4, "i_vel"), Gl.attr(4, "i_more"))
+
+    /** One explosion on the graphics chip. It is written once, when it comes into sight. */
+    private inner class Slot(val most: Int, val mostPuffs: Int, threads: Boolean) {
+        val blocks = cube().apply { inst(this, most) }; val lines = if (threads) Mesh(true, 4, 0, Gl.attr(2, "a_corner")).apply { setVertices(ribbon); inst(this, most) } else null
+        val puffs = if (mostPuffs > 0) Mesh(true, 4, 0, Gl.attr(2, "a_corner")).apply { setVertices(corner); enableInstancedRendering(true, mostPuffs, Gl.attr(4, "i_from"), Gl.attr(4, "i_go"), Gl.attr(4, "i_kind")) } else null
+        var of: Any? = null; var n = 0; var m = 0; val box = FloatArray(4); var z = 0f
+        fun load(key: Any, p: Pieces) { of = key; n = min(p.n, most); m = min(p.m, mostPuffs); p.box.copyInto(box); if (n > 0) { blocks.setInstanceData(p.v, 0, n * Pieces.N); lines?.setInstanceData(p.v, 0, n * Pieces.N) }; if (m > 0) puffs?.setInstanceData(p.p, 0, m * Pieces.M) }
+        fun drop() { blocks.dispose(); lines?.dispose(); puffs?.dispose() }
+    }
+    private val work = Pieces(900, 80); private val haz = Array(12) { Slot(420, 60, true) }; private val scn = Array(18) { Slot(90, 14, true) }; private val own = Slot(60, 16, true); private val hou = Array(8) { Slot(330, 0, false) }
+    private val near = haz.toMutableList(); private val rows = hou.toMutableList()
+    private val road = strip(); private val dart = dart(); private val quad = Mesh(true, 4, 0, Gl.attr(2, "a_corner")).apply { setVertices(corner) }
+    private val embers = Mesh(true, 4, 0, Gl.attr(2, "a_corner")).apply { setVertices(corner); enableInstancedRendering(true, EMBERS, Gl.attr(4, "i_seed")); val r = Random(3); setInstanceData(FloatArray(EMBERS * 4) { r.nextFloat() }) }
+    private val trailV = FloatArray(Fx.TRAIL * 2 * 8); private val trail = Mesh(false, Fx.TRAIL * 2, 0, Gl.attr(3, "a_pos"), Gl.attr(4, "a_col"), Gl.attr(1, "a_x"))
+    private val cam = PerspectiveCamera(); private val inv = Matrix4(); private val model = Matrix4(); private val right = Vector3(); private val up = Vector3(); private val v = Vector3(); private val tmp = Vector3()
+    private var scene: FrameBuffer? = null; private var mirror: FrameBuffer? = null; private var rays: FrameBuffer? = null
+    var outW = 0; private set; var outH = 0; private set; var scale = 1f; private set; var drawn = 0; private set
+    var mark: ((String) -> Unit)? = null
+    /** Set by tests, which have a clock of their own. */
+    var step = 0f
+    private var bendX = 0f; private var bendY = 0f; private val blasts = FloatArray(16); private val rings = FloatArray(16)
+
+    private fun cube(): Mesh {
+        val f = ArrayList<Float>(); val ix = ArrayList<Short>(); var n = 0
+        for (a in 0..2) for (s in intArrayOf(-1, 1)) { val b = (a + 1) % 3; val c = (a + 2) % 3; for (k in 0..3) { val p = FloatArray(3); p[a] = s.toFloat(); p[b] = if (k == 0 || k == 3) -1f else 1f; p[c] = if (k < 2) -1f else 1f; f += p.toList(); val q = FloatArray(3); q[a] = s.toFloat(); f += q.toList() }; for (i in intArrayOf(0, 1, 2, 2, 3, 0)) ix += (n + i).toShort(); n += 4 }
+        return Mesh(true, 24, 36, Gl.attr(3, "a_pos"), Gl.attr(3, "a_nor")).apply { setVertices(f.toFloatArray()); setIndices(ix.toShortArray()) }
+    }
+    private fun strip(): Mesh {
+        val zs = ArrayList<Float>(); var z = -24f; while (z < 300f) { zs += z; z += if (z < 40f) 4f else 10f }; val f = ArrayList<Float>(); for (q in zs) for (x in floatArrayOf(-15f, 15f)) { f += x; f += q }
+        return Mesh(true, f.size / 2, 0, Gl.attr(2, "a_cell")).apply { setVertices(f.toFloatArray()) }
+    }
+    /** You: a white dart, folded from a few flat faces. */
+    private fun dart(): Mesh {
+        val f = ArrayList<Float>(); val a = Vector3(); val b = Vector3()
+        fun tri(p: FloatArray, q: FloatArray, r: FloatArray, m: Float) { a.set(q[0] - p[0], q[1] - p[1], q[2] - p[2]); b.set(r[0] - p[0], r[1] - p[1], r[2] - p[2]); a.crs(b).nor(); for (t in arrayOf(p, q, r)) { f += t.toList(); f += a.x; f += a.y; f += a.z; f += m } }
+        for (s in floatArrayOf(-1f, 1f)) {
+            fun p(x: Float, y: Float, z: Float) = floatArrayOf(x * s, y, z)
+            fun t(x: FloatArray, y: FloatArray, z: FloatArray, m: Float) = if (s > 0) tri(x, y, z, m) else tri(x, z, y, m)
+            val nose = p(0f, -0.02f, -2.6f); val crest = p(0f, 0.44f, 0.1f); val tail = p(0f, 0.34f, 1.35f); val shoulder = p(0.42f, 0.14f, -0.5f); val hip = p(0.50f, 0.12f, 1.25f); val tip = p(2.15f, -0.10f, 1.55f); val lead = p(0.95f, 0.05f, 0.2f); val belly = p(0f, -0.30f, 0.6f); val notch = p(1.0f, 0.02f, 1.05f)
+            t(nose, shoulder, crest, 0f); t(crest, shoulder, hip, 0f); t(crest, hip, tail, 0f); t(shoulder, lead, hip, 0f); t(lead, tip, notch, 0f); t(lead, notch, hip, 0f)
+            t(nose, belly, shoulder, 1f); t(shoulder, belly, lead, 1f); t(lead, belly, tip, 1f); t(tip, belly, notch, 1f); t(notch, belly, hip, 1f)
+            val fin = p(0.92f, 0.92f, 1.75f); t(p(0.44f, 0.16f, 0.45f), fin, hip, 0f); t(p(0.44f, 0.16f, 0.45f), hip, fin, 0f)
+            t(p(0f, 0.28f, -0.95f), p(0.19f, 0.30f, -0.45f), p(0f, 0.445f, -0.05f), 1f)
+            // engine, and light along the edge of the wing
+            t(tail, hip, p(0f, 0.0f, 1.32f), 2f); t(p(1.02f, 0.075f, 0.24f), p(2.15f, -0.08f, 1.52f), p(1.95f, -0.055f, 1.45f), 2f)
+        }
+        return Mesh(true, f.size / 7, 0, Gl.attr(3, "a_pos"), Gl.attr(3, "a_nor"), Gl.attr(1, "a_mat")).apply { setVertices(f.toFloatArray()) }
+    }
+
+    fun resize(w: Int, h: Int, s: Float = scale) {
+        outW = w; outH = h; scale = s; scene?.dispose(); mirror?.dispose(); rays?.dispose(); val sw = (w * s).toInt(); val sh = (h * s).toInt()
+        scene = Gl.target(sw, sh, true); mirror = Gl.target((sw * 0.36f).toInt(), (sh * 0.36f).toInt(), true); rays = Gl.target(sw / 8, sh / 8); bloom.resize(sw, sh, if (min(sw, sh) > 500) 6 else 5)
+    }
+    private fun set3(p: ShaderProgram, n: String, c: FloatArray) = p.setUniformf(n, c[0], c[1], c[2])
+    fun spot(x: Float, y: Float, ahead: Float, out: Vector3): Vector3 { v.set(x, y, -ahead).prj(cam.combined); return out.set(v.x * 0.5f + 0.5f, v.y * 0.5f + 0.5f, v.z) }
+
+    private fun light(p: ShaderProgram, fx: Fx) { set3(p, "u_top", fx.top); set3(p, "u_low", fx.lowC); set3(p, "u_sun", fx.sun); set3(p, "u_amb", fx.amb); set3(p, "u_neon", fx.neon); p.setUniformf("u_back", fx.back); p.setUniformf("u_time", fx.time % 512f); p.setUniform4fv("u_blast[0]", blasts, 0, 16); p.setUniformf("u_eye", cam.position) }
+    private fun motion(p: ShaderProgram, h: Hazard?, t: Float, rel: Float, kind: Float) { p.setUniformf("u_t", t); p.setUniformf("u_rel", rel); p.setUniformf("u_kind", kind); if (h != null) { p.setUniformf("u_side", h.side.toFloat()); p.setUniformf("u_at", h.at); p.setUniformf("u_p", h.a, h.b, h.c, h.len); p.setUniformf("u_thick", h.thick) } }
+
+    private var seenFor: Any? = null
+    /** Puts what comes into sight onto the chip, and forgets what is behind. */
+    private fun gather(s: Sim, fx: Fx) {
+        if (seenFor !== s) { seenFor = s; (haz + scn + hou).forEach { it.of = null }; own.of = null }
+        if (fx.wreckT >= 0f && own.of == null) { Models.wreck(work, fx.shipX, fx.shipY); own.load(fx, work) } else if (fx.wreckT < 0f) own.of = null
+        for (h in s.hazards) { val d = h.z - s.z; if (d < -60f || d > 250f) continue; if (haz.any { it.of === h }) continue; val o = haz.firstOrNull { it.of == null || (it.of as Hazard).z < s.z - 60f || !s.hazards.contains(it.of) } ?: continue; Models.build(h, work); o.load(h, work); o.z = h.z; if (step == 0f) break }
+        for (q in fx.scenes) { if (!q.live || scn.any { it.of === q }) continue; val o = scn.firstOrNull { it.of == null || (it.of as Fx.Scene).z < s.z - 30f || !fx.scenes.contains(it.of) } ?: continue; Models.scene(work, q.seed, q.side.toFloat(), q.y); o.load(q, work); o.z = q.z }
+        val i0 = floor((s.z - 30f) / CHUNK).toInt()
+        for (i in i0..i0 + 5) { if (hou.any { it.of == i }) continue; val o = hou.firstOrNull { it.of == null || (it.of as Int) !in i0..i0 + 5 } ?: continue; val z = i * CHUNK; Models.houses(work, Random(s.seed * 31 + i), CHUNK, s.hazards.filter { it.kind == Kind.TOWER && it.z > z - 9f && it.z < z + CHUNK + 9f }.map { floatArrayOf(it.side.toFloat(), it.z - it.half - z, it.z + it.half - z) }); o.load(i, work); o.z = z; if (step == 0f) break }
+    }
+
+    private fun street(s: Sim, fx: Fx, flip: Float) {
+        val p = if (flip < 0f) sMirror else sBlock; p.bind(); p.setUniformMatrix("u_vp", cam.combined); p.setUniformf("u_flip", flip); p.setUniformf("u_bend", bendX, bendY); light(p, fx); noise.bind(0); p.setUniformi("u_noise", 0); drawn = 0; p.setUniformf("u_live", 0f); p.setUniformf("u_hit", 0f)
+        for (o in near) { val h = o.of as Hazard? ?: continue; val d = h.z - s.z; if (d < -26f || d > 250f || o.n == 0) continue; motion(p, h, h.t, d, h.kind.ordinal.toFloat()); p.setUniform4fv("u_box", o.box, 0, 4); p.setUniformf("u_live", if (h.live && !h.done) 1f else if (!h.live && d < h.trig + 60f) 0.25f + 0.25f * sin(fx.time * 14f) else 0f); p.setUniformf("u_hit", if (h.live && !h.done && s.foresee(h, if (s.back) 0f else 9f, if (s.back) 0.02f else 9f) < 0.4f) 1f else 0f); o.blocks.render(p, GL20.GL_TRIANGLES); drawn += o.n }
+        p.setUniformf("u_live", 0f); p.setUniformf("u_hit", 0f); p.setUniformf("u_kind", 9f)
+        for (o in rows) { if (o.of == null) continue; val d = o.z - s.z; if (d < -CHUNK - 20f) continue; motion(p, null, 0f, d, 9f); p.setUniform4fv("u_box", o.box, 0, 4); o.blocks.render(p, GL20.GL_TRIANGLES); drawn += o.n }
+        if (own.of != null) { motion(p, null, fx.wreckT, fx.wreckZ - s.z, 9f); p.setUniform4fv("u_box", own.box, 0, 4); own.blocks.render(p, GL20.GL_TRIANGLES) }
+        for (o in scn) { val q = o.of as Fx.Scene? ?: continue; if (q.z < s.z - 16f) continue; motion(p, null, q.t, q.z - s.z, 9f); p.setUniform4fv("u_box", o.box, 0, 4); o.blocks.render(p, GL20.GL_TRIANGLES); drawn += o.n }
+    }
+
+    fun draw(s: Sim, fx: Fx, dim: Float = 1f) {
+        val scene = scene!!; val gl = Gdx.gl; val t = fx.time; gather(s, fx)
+        fx.camera(s, if (step > 0f) step else Gdx.graphics.deltaTime.coerceAtMost(0.05f))
+        cam.fieldOfView = fx.fov; cam.viewportWidth = outW.toFloat(); cam.viewportHeight = outH.toFloat(); cam.near = 0.8f; cam.far = 420f; cam.position.set(fx.ex, fx.ey, -fx.ez); cam.up.set(0f, 1f, 0f); cam.direction.set(fx.tx - fx.ex, fx.ty - fx.ey, -(30f - fx.ez)).nor(); if (fx.roll != 0f) cam.up.rotate(cam.direction, fx.roll); cam.update()
+        inv.set(cam.combined).inv(); right.set(cam.direction).crs(cam.up).nor(); up.set(right).crs(cam.direction).nor(); bendX = 0.00010f * sin(s.z * 0.0031f); bendY = 0.00006f * sin(s.z * 0.0047f + 2f)
+        // the lights of the four nearest blasts, and their rings on the road
+        blasts.fill(0f); rings.fill(0f); var n = 0; var r = 0
+        // near things first: then the chip need not paint what stands behind them
+        near.sortBy { if (it.of == null) 9e9f else abs(it.z - s.z) }; rows.sortBy { if (it.of == null) 9e9f else abs(it.z + CHUNK / 2 - s.z) }
+        for (h in s.hazards) { if (!h.live) continue; val d = h.z - s.z; if (d < -20f) continue; val k = if (h.kind == Kind.CORE) 3.0f + 2f * min(1f, h.t) else 5.5f * exp(-h.t * 1.7f) * min(1f, h.t * 20f) + 0.25f; if (n < 4) { blasts[n * 4] = if (h.kind == Kind.TOWER || h.kind == Kind.TRAIN && h.t < 0.6f) h.side * 11f else 0f; blasts[n * 4 + 1] = if (h.kind == Kind.CORE) 34f else if (h.kind == Kind.SLAB) max(4f, h.cy(h.t)) else if (h.kind == Kind.TOWER) 5f else Tuning.H; blasts[n * 4 + 2] = -d; blasts[n * 4 + 3] = k; n++ }
+            if (r < 4 && h.t > 0f && h.t < 1.6f && h.kind != Kind.CORE) { rings[r * 4] = d; rings[r * 4 + 1] = h.t * 34f; rings[r * 4 + 2] = 0.9f * (1f - h.t / 1.6f); r++ } }
+        if (fx.coreT >= 0f && n < 4) { blasts[n * 4 + 1] = 20f; blasts[n * 4 + 2] = s.z - fx.coreZ + 0f; blasts[n * 4 + 3] = 22f * exp(-fx.coreT * 1.6f) }
+
+        gl.glEnable(GL20.GL_DEPTH_TEST); gl.glDepthFunc(GL20.GL_LEQUAL); gl.glDepthMask(true); gl.glDisable(GL20.GL_CULL_FACE); Gl.opaque()
+        mirror!!.begin(); gl.glClearColor(fx.lowC[0], fx.lowC[1], fx.lowC[2], 1f); gl.glClear(GL20.GL_COLOR_BUFFER_BIT or GL20.GL_DEPTH_BUFFER_BIT); street(s, fx, -1f); heaven(fx, s, true); mirror!!.end(); mark?.invoke("mirror")
+        scene.begin(); gl.glClearColor(0f, 0f, 0f, 1f); gl.glClear(GL20.GL_COLOR_BUFFER_BIT or GL20.GL_DEPTH_BUFFER_BIT)
+        if (fx.ship > 0f) craft(s, fx); street(s, fx, 1f); mark?.invoke("street")
+        val p = sRoad; p.bind(); mirror!!.colorBufferTexture.bind(1); noise.bind(0); p.setUniformi("u_mirror", 1); p.setUniformi("u_noise", 0); p.setUniformMatrix("u_vp", cam.combined); p.setUniformf("u_bend", bendX, bendY); p.setUniformf("u_z", s.z % 9216f); light(p, fx); p.setUniform4fv("u_ring[0]", rings, 0, 16); road.render(p, GL20.GL_TRIANGLE_STRIP); mark?.invoke("road")
+        heaven(fx, s, false); mark?.invoke("sky")
+
+        gl.glDepthMask(false); Gl.premultiplied(); noise.bind(0)
+        orb(s, fx); smoke(s, fx); mark?.invoke("smoke")
+        Gl.additive(); threads(s, fx); val e = sEmber; e.bind(); e.setUniformMatrix("u_vp", cam.combined); e.setUniformf("u_right", right); e.setUniformf("u_up", up); e.setUniformf("u_world", s.world); e.setUniformf("u_z", s.z % 120f); e.setUniformf("u_streak", 0.12f + 0.5f * min(1f, s.ride) + 0.2f * fx.back); light(e, fx); embers.render(e, GL20.GL_TRIANGLE_STRIP, 0, 4); if (fx.ship > 0f) tails(s, fx); mark?.invoke("light")
+        gl.glDisable(GL20.GL_DEPTH_TEST); gl.glDepthMask(true); scene.end()
+        bloom.run(scene.colorBufferTexture); mark?.invoke("glow")
+        spot(0f, cam.position.y + 0.105f * 300f, 300f, tmp); val sx = tmp.x; val sy = tmp.y
+        val ra = rays!!; ra.begin(); Gl.fresh(); sRays.bind(); bloom.level(2).bind(0); sRays.setUniformi("u_tex", 0); sRays.setUniformf("u_sunAt", sx, sy); full.draw(sRays); ra.end(); mark?.invoke("rays")
+        gl.glViewport(0, 0, Gdx.graphics.backBufferWidth, Gdx.graphics.backBufferHeight); Gl.fresh()
+        val q = sFinal; q.bind(); ra.colorBufferTexture.bind(3); white.bind(2); bloom.result.bind(1); scene.colorBufferTexture.bind(0); q.setUniformi("u_tex", 0); q.setUniformi("u_bloom", 1); q.setUniformi("u_white", 2); q.setUniformi("u_rays", 3)
+        q.setUniformf("u_bloomAmt", 0.030f); q.setUniformf("u_time", t % 64f); q.setUniformf("u_fringe", fx.fringe); q.setUniformf("u_flash", fx.flash); set3(q, "u_flashColor", fx.flashColor); q.setUniformf("u_back", fx.back); q.setUniformf("u_sweep", fx.sweep); q.setUniformf("u_low", fx.low); q.setUniformf("u_grey", fx.grey); q.setUniformf("u_aspect", outW.toFloat() / outH); q.setUniformf("u_dim", dim)
+        spot(fx.shipX, fx.shipY, 0f, tmp); q.setUniformf("u_mid", tmp.x, tmp.y)
+        for (i in 0..2) { val w = fx.shocks[i]; if (w.k > 0f) { spot(w.x, w.y, max(0f, w.z - s.z), tmp); q.setUniformf(SHOCK[i], tmp.x, tmp.y, w.r, if (tmp.z < 1f) w.k else 0f) } else q.setUniformf(SHOCK[i], 0f, 0f, 9f, 0f) }
+        full.draw(q); gl.glActiveTexture(GL20.GL_TEXTURE0); mark?.invoke("film")
+    }
+
+    private fun heaven(fx: Fx, s: Sim, mirrored: Boolean) { val p = sSky; Gdx.gl.glDepthMask(false); p.bind(); noise.bind(0); p.setUniformi("u_noise", 0); if (mirrored) { model.set(inv); model.mulLeft(FLIP); p.setUniformMatrix("u_inv", model) } else p.setUniformMatrix("u_inv", inv); light(p, fx); p.setUniformf("u_world", s.world); full.draw(p); Gdx.gl.glDepthMask(true) }
+
+    private fun orb(s: Sim, fx: Fx) {
+        val p = sOrb; fun one(y: Float, ahead: Float, r: Float, age: Float, power: Float) { p.bind(); p.setUniformi("u_noise", 0); p.setUniformMatrix("u_vp", cam.combined); p.setUniformf("u_right", right); p.setUniformf("u_up", up); light(p, fx); p.setUniformf("u_at", 0f + bendX * max(0f, ahead).let { it * it }, y + bendY * max(0f, ahead).let { it * it }, -ahead, r); p.setUniformf("u_age", age); p.setUniformf("u_power", power); quad.render(p, GL20.GL_TRIANGLE_STRIP) }
+        for (h in s.hazards) if (h.kind == Kind.CORE) { val d = h.z - s.z; if (d < 250f && d > -10f && !(h.done && s.armed == null)) { val r = h.ball(h.t); val away = Vector3.dst(0f, Tuning.CORE_Y, -d, cam.position.x, cam.position.y, cam.position.z); val k = ((away - r * 1.02f) / 7f).coerceIn(0f, 1f); if (k > 0f) one(Tuning.CORE_Y, d, r, s.world, k) } }          // it thins out before it could swallow the camera
+    }
+    private fun smoke(s: Sim, fx: Fx) {
+        val p = sPuff; p.bind(); p.setUniformi("u_noise", 0); p.setUniformMatrix("u_vp", cam.combined); p.setUniformf("u_right", right); p.setUniformf("u_up", up); p.setUniformf("u_bend", bendX, bendY); light(p, fx)
+        val all = ArrayList<Pair<Float, () -> Unit>>()
+        for (o in haz) { val h = o.of as Hazard? ?: continue; val d = h.z - s.z; if (!h.live || d < -14f || o.m == 0) continue; all += d to { p.setUniformf("u_t", h.t); p.setUniformf("u_rel", d); o.puffs!!.render(p, GL20.GL_TRIANGLE_STRIP, 0, 4) } }
+        for (o in scn) { val q = o.of as Fx.Scene? ?: continue; val d = q.z - s.z; if (d < -14f) continue; all += d to { p.setUniformf("u_t", q.t); p.setUniformf("u_rel", d); o.puffs!!.render(p, GL20.GL_TRIANGLE_STRIP, 0, 4) } }
+        if (own.of != null) all += fx.wreckZ - s.z to { p.setUniformf("u_t", fx.wreckT); p.setUniformf("u_rel", fx.wreckZ - s.z); own.puffs!!.render(p, GL20.GL_TRIANGLE_STRIP, 0, 4) }
+        all.sortByDescending { it.first }; for (a in all) a.second()
+    }
+    private fun threads(s: Sim, fx: Fx) {
+        val p = sThread; p.bind(); p.setUniformMatrix("u_vp", cam.combined); p.setUniformf("u_flip", 1f); p.setUniformf("u_bend", bendX, bendY); light(p, fx); p.setUniformf("u_long", 0.09f + 0.30f * fx.back); p.setUniformf("u_wide", 0.10f + 0.03f * fx.back); p.setUniformf("u_amount", 0.40f + 0.55f * fx.back)
+        for (o in haz) { val h = o.of as Hazard? ?: continue; val d = h.z - s.z; if (!h.live || d < -12f || h.t <= 0f) continue; motion(p, h, h.t, d, h.kind.ordinal.toFloat()); o.lines!!.render(p, GL20.GL_TRIANGLE_STRIP, 0, 4) }
+        for (o in scn) { val q = o.of as Fx.Scene? ?: continue; if (q.z < s.z - 12f || q.t <= 0f) continue; motion(p, null, q.t, q.z - s.z, 9f); o.lines!!.render(p, GL20.GL_TRIANGLE_STRIP, 0, 4) }
+    }
+    private val glowC = FloatArray(3)
+    private fun craft(s: Sim, fx: Fx) {
+        // cold light by day, hot light when the world turns cold: you never drown in it
+        val b = fx.back; glowC[0] = 0.25f + 2.2f * b + fx.glow; glowC[1] = 1.3f - 0.75f * b + fx.glow; glowC[2] = 2.2f - 1.9f * b + fx.glow
+        model.idt().translate(fx.shipX, fx.shipY, 0f).rotateRad(0f, 0f, 1f, fx.shipRoll).rotateRad(1f, 0f, 0f, fx.shipPitch); val p = sShip; p.bind(); p.setUniformMatrix("u_vp", cam.combined); p.setUniformMatrix("u_model", model); light(p, fx); p.setUniformf("u_glow", glowC[0], glowC[1], glowC[2]); p.setUniformf("u_fuel", s.fuel); dart.render(p, GL20.GL_TRIANGLES)
+    }
+    private fun tails(s: Sim, fx: Fx) {
+        val n = fx.trailN; if (n < 3) return; sTrail.bind(); sTrail.setUniformMatrix("u_vp", cam.combined)
+        for (w in -1..1) { var k = 0; val wide = if (w == 0) 0.30f else 0.06f; val x0 = w * 2.1f; val y0 = if (w == 0) 0.12f else -0.1f
+            for (i in 0 until n) { val j = ((fx.trailAt - 1 - i + Fx.TRAIL) % Fx.TRAIL) * 6; val q = i / (n - 1f); val c = kotlin.math.cos(fx.trail[j + 3]); val d = sin(fx.trail[j + 3]); val x = fx.trail[j] + x0 * c - y0 * d; val y = fx.trail[j + 1] + x0 * d + y0 * c; val z = s.z - fx.trail[j + 2] + 1.4f; val f = (1f - q) * (if (w == 0) (0.55f + 0.9f * s.fuel) * (0.9f + 0.1f * sin(fx.time * 60f)) else 0.8f)
+                for (e in intArrayOf(-1, 1)) { trailV[k] = x + e * wide * (if (w == 0) 1f - 0.7f * q else 1f); trailV[k + 1] = y; trailV[k + 2] = z; trailV[k + 3] = glowC[0]; trailV[k + 4] = glowC[1]; trailV[k + 5] = glowC[2]; trailV[k + 6] = f * f * 0.55f; trailV[k + 7] = e.toFloat(); k += 8 } }
+            trail.setVertices(trailV, 0, k); trail.render(sTrail, GL20.GL_TRIANGLE_STRIP, 0, k / 8) }
+    }
+
+    override fun dispose() { scene?.dispose(); mirror?.dispose(); rays?.dispose(); bloom.dispose(); full.dispose(); noise.dispose(); white.dispose(); listOf(sBlock, sMirror, sThread, sPuff, sSky, sRoad, sShip, sTrail, sEmber, sOrb, sRays, sFinal).forEach { it.dispose() }; (haz + scn + hou + own).forEach { it.drop() }; road.dispose(); dart.dispose(); quad.dispose(); embers.dispose(); trail.dispose() }
+    private companion object { const val CHUNK = 48f; const val EMBERS = 260; val SHOCK = Array(3) { "u_shock[$it]" }; val FLIP: Matrix4 = Matrix4().setToScaling(1f, -1f, 1f) }
+}

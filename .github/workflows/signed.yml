@@ -1,0 +1,39 @@
+name: Try the signed APK
+
+# Installs the exact file people download, plays it with real touches, leaves and comes back, crashes it on purpose and looks at the report.
+on:
+  workflow_dispatch:
+    inputs:
+      from: { description: "Branch that holds the file", required: false, default: "apk" }
+      file: { description: "The file", required: true }
+      old: { description: "An older file to put it over", required: false, default: "" }
+
+permissions:
+  contents: write
+
+jobs:
+  signed:
+    strategy:
+      fail-fast: false
+      matrix: { api: [30, 35] }
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - env: { FROM: "${{ inputs.from }}", NEW: "${{ inputs.file }}", OLD: "${{ inputs.old }}" }
+        run: |
+          mkdir -p out; git fetch --depth 1 origin "$FROM"; git show "FETCH_HEAD:$NEW" > out/new.apk; [ -z "$OLD" ] || git fetch --depth 1 origin apk; [ -z "$OLD" ] || git show "FETCH_HEAD:$OLD" > out/old.apk; ls -la out
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bash tools/try_signed.sh
+      - if: always()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: bash tools/keep.sh results-signed-${{ matrix.api }} shots
