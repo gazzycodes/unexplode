@@ -59,7 +59,7 @@ class Ui : Disposable {
     fun clashes(hole: Box?): List<String> {
         val all = boxes + hits.map { Box("[" + it.name + "]", it.x + 8f * u, it.y + 8f * u, it.w - 16f * u, it.h - 16f * u, false) }; val out = ArrayList<String>(); val by = 3f * u
         for (i in all.indices) { val a = all[i]; if (hole != null && a.hits(hole, 0f)) out += "${a.name} under the camera"; if (a.word && (a.x < 0f || a.x + a.w > w + 1f || a.y < 0f || a.y + a.h > h)) out += "${a.name} leaves the screen"
-            for (j in i + 1 until all.size) { val b = all[j]; if (!a.hits(b, if (a.word && b.word) -8f * u else by) || !a.word && !b.word) continue /* two words also need air between them */; if (a.word && !b.word && b.holds(a, by) || b.word && !a.word && a.holds(b, by)) continue; out += "${a.name} on ${b.name}" } }
+            for (j in i + 1 until all.size) { val b = all[j]; if (!a.hits(b, if (a.word && b.word && a.name.length > 1 && b.name.length > 1) -8f * u else by) || !a.word && !b.word) continue /* two words also need air between them */; if (a.word && !b.word && b.holds(a, by) || b.word && !a.word && a.holds(b, by)) continue; out += "${a.name} on ${b.name}" } }
         return out
     }
 
@@ -178,7 +178,7 @@ class Ui : Disposable {
             batch.begin()
             for (i in 0 until used) {
                 val l = labels[i]
-                if (audit && l.text.length > 1) { l.font.data.setScale(l.scale); layout.setText(l.font, l.text, Color.WHITE, l.width, l.align, l.wrap); val tw = layout.width; val th = if (l.wrap) layout.height else l.font.capHeight; val bx = if (l.align and Align.left != 0) l.x else if (l.align and Align.right != 0) l.x + l.width - tw else l.x + (l.width - tw) / 2; boxes += Box(l.text, bx, l.y - th, tw, th, true) }
+                if (audit && l.c.a > 0.02f && (l.text.length > 1 || l.font === title)) { l.font.data.setScale(l.scale); layout.setText(l.font, l.text, Color.WHITE, l.width, l.align, l.wrap); val tw = layout.width; val th = if (l.wrap) layout.height else l.font.capHeight; val bx = if (l.align and Align.left != 0) l.x else if (l.align and Align.right != 0) l.x + l.width - tw else l.x + (l.width - tw) / 2; boxes += Box(l.text, bx, l.y - th, tw, th, true) }
                 l.font.data.setScale(l.scale)
                 l.font.color = l.c
                 val lift = l.font.capHeight * 0f

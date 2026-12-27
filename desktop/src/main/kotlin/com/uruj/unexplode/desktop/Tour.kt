@@ -2,6 +2,7 @@ package com.uruj.unexplode.desktop
 
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application
+import com.uruj.unexplode.Topic
 import com.uruj.unexplode.Unexplode
 import com.uruj.unexplode.sim.*
 
@@ -24,7 +25,8 @@ object Tour {
                 if (part == "all" || part == "menus") {
                     run(1.6f); shot("title_apart"); run(2.6f); shot("title"); finger(w, h * 0.6f); want(Mode.TITLE, "tap beside the buttons"); finger(30f, h * 0.3f); want(Mode.TITLE, "tap at the edge"); touch(w, h * 0.6f); run(0.3f); must(sim.back, "a finger on the title pulls time back"); shot("title_held"); lift(w, h * 0.6f)
                     press("settings"); want(Mode.SETTINGS, "settings"); run(0.2f); shot("settings"); press("Music"); press("Music"); press("Vibration"); press("Vibration"); press("Show frame"); press("Show frame"); press("Copy"); shot("copied"); press("DONE"); want(Mode.TITLE, "done")
-                    press("Guide"); want(Mode.GUIDE, "guide"); for (k in PAGES.indices) { run(when (PAGES[k]) { Kind.CORE, Kind.AVENUE -> 5.2f; Kind.VOID -> 6.4f; null -> 1.6f; else -> 3.3f }); shot("guide_$k"); if (k < PAGES.size - 1) press("next") }; press("previous"); press("Done"); want(Mode.TITLE, "done with the guide")
+                    press("Guide"); want(Mode.GUIDE, "guide"); run(0.8f); shot("guide_topics"); for (t in Topic.values()) { press(t.label); if (topic != t) { println("WRONG topic $topic, wanted $t"); bad++ }; run(when (t) { Topic.CORE, Topic.AVENUE, Topic.DISTRICT -> 5.2f; Topic.VOID -> 6.4f; Topic.OVER -> 4.3f; Topic.CHAIN, Topic.GRADES, Topic.SCREEN -> 7.0f; else -> 3.05f }); shot("guide_${t.name.lowercase()}"); press("Topics"); if (topic != null) { println("WRONG: no list"); bad++ } }
+                    press("Hold"); for (k in 1 until Topic.values().size) press("next"); if (topic != Topic.values().last()) { println("WRONG last page $topic"); bad++ }; press("previous"); press("Done"); want(Mode.TITLE, "done with the guide"); press("Guide"); press("DONE"); want(Mode.TITLE, "done with the list")
                 }
                 if (part == "all" || part == "play") {
                     press("PLAY"); want(Mode.PLAY, "play"); run(6f) { sim.lessonSlow < 0.05f }; must(sim.lessonSlow < 0.05f, "the first tower waits for you"); shot("lesson_hold"); run(3f); must(!sim.dead, "waiting in the lesson is safe"); touch(w, h * 0.4f); run(4f) { sim.lessonSlow in 0.01f..0.12f && sim.back }; shot("lesson_letgo"); lift(w, h * 0.4f); run(1.2f); shot("after_lesson")
@@ -41,7 +43,7 @@ object Tour {
                     for ((k, l) in listOf(0f, 0f, 1f, 2f, 3f, 5f, 9f).withIndex()) { save.known = if (k % 2 == 0) 1023 else 0; save.told = if (k % 2 == 0) 127 else 64; more = if (k == 2 || k == 4) 98765000L else if (k == 5) 1234000L else 0L; begin(900L + k, l); var t = 0f; val b = Bot(k.toLong(), Bot.Habit.CHOOSER, 0.02f, 0.05f)
                         while (t < 75f && !sim.dead) { drawing = false; for (i in 0 until 14) { if (i > 0 && springing) break; t += 1 / 60f; val want = if (press == 1) true else if (press == 2) false else b.finger(sim); if (want && !down) { touch(w, h * 0.5f); down = true } else if (!want && down) { lift(w, h * 0.5f); down = false }; frame(1 / 60f) }; drawing = true; look() }
                         if (down) { lift(w, h * 0.5f); down = false }; run(2f); look(); if (k == 3) shot("words_result"); if (mode == Mode.PLAY && !sim.dead) { press("pause"); look() } }
-                    menu(); look(); press("settings"); look(); press("DONE"); press("Guide"); for (k in PAGES.indices) { look(); if (k < PAGES.size - 1) press("next") }; press("Done"); more = 0L; ui.audit = false
+                    menu(); look(); press("settings"); look(); press("DONE"); press("Guide"); look(); press("Hold"); for (t in Topic.values()) { for (i in 0 until 90) { drawing = false; for (n in 0 until 5) frame(1 / 60f); drawing = true; look() }; if (t != Topic.values().last()) press("next") }; press("Done"); more = 0L; ui.audit = false
                     seen.forEach { (k, v) -> println("CLASH $v x $k"); bad++ }; println("words looked at"); ui.resize(W, H, 0, 0)
                 }
                 // twelve people who have never seen it: they do what the lesson says and nothing else, then what they think is right

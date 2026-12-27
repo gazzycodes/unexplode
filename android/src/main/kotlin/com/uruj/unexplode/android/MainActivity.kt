@@ -25,6 +25,7 @@ import com.badlogic.gdx.backends.android.AndroidApplicationConfiguration
 import com.uruj.unexplode.BuildConfig
 import com.uruj.unexplode.PcmOut
 import com.uruj.unexplode.Platform
+import com.uruj.unexplode.Topic
 import com.uruj.unexplode.Unexplode
 import com.uruj.unexplode.sim.Bot
 
@@ -75,7 +76,7 @@ class MainActivity : AndroidApplication(), Platform {
         private fun bot(seed: Long) = Bot(seed, Bot.Habit.CHOOSER, 0.02f, 0.05f)
         private val script = sequence {
             yieldAll(wait("title", 5f)); press("settings"); yieldAll(wait("settings", 3f)); if (mode != Mode.SETTINGS) log("WRONG SCREEN settings"); press("DONE"); yieldAll(wait("menu", 1f)); press("Guide")
-            for (k in PAGES.indices) { yieldAll(wait("guide_$k", 3f)); if (k < PAGES.size - 1) press("next") }; press("Done"); yieldAll(wait("back", 1f)); if (mode != Mode.TITLE) log("WRONG SCREEN title")
+            yieldAll(wait("topics", 2f)); press("Hold"); for (t in Topic.values()) { yieldAll(wait("guide_${t.name.lowercase()}", 3f)); if (topic != t) log("WRONG TOPIC $topic $t"); if (t != Topic.values().last()) press("next") }; press("Topics"); yieldAll(wait("topics_again", 2f)); if (topic != null) log("WRONG SCREEN topics"); press("Void"); yieldAll(wait("void", 2f)); press("Done"); yieldAll(wait("back", 1f)); if (mode != Mode.TITLE) log("WRONG SCREEN title")
             press("PLAY"); yieldAll(until(20f) { sim.lessonSlow < 0.05f }); yieldAll(wait("lesson", 2f)); if (mode != Mode.PLAY) log("WRONG SCREEN play"); press("pause"); yieldAll(wait("paused", 3f)); if (mode != Mode.PAUSE) log("WRONG SCREEN pause"); press("Main"); save.known = 1023; save.told = 127
             for (k in 1..3) { begin(40L + k, 1.5f * k); useBot(bot(40L + k)); for (n in 1..4) yieldAll(wait("run_${k}_$n", 4f)); yieldAll(until(60f) { sim.ride > 0f || sim.dead }); yieldAll(wait("boom_$k", 2f)); yieldAll(wait("next_$k", 5f)); useBot(null); yieldAll(until(60f) { mode == Mode.RESULT }); yieldAll(wait("result_$k", 4f)); if (mode != Mode.RESULT) log("WRONG SCREEN result") }
             press("AGAIN"); yieldAll(wait("again", 2f)); if (mode != Mode.PLAY) log("WRONG SCREEN again"); useBot(null); yieldAll(until(60f) { mode == Mode.RESULT }); yieldAll(wait("result_again", 2f)); press("Menu"); yieldAll(wait("title_best", 3f)); if (mode != Mode.TITLE) log("WRONG SCREEN menu")

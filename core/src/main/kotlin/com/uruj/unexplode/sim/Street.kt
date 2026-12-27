@@ -26,7 +26,7 @@ class Street(seed: Long) {
 
     /** Course time of each hold: from, to. */
     private val holds = ArrayList<FloatArray>()
-    private fun held(u: Float) = holds.any { u >= it[0] && u < it[1] }
+    fun held(u: Float) = holds.any { u >= it[0] && u < it[1] }
     private fun pace(from: Float) = if (held(from - 0.05f)) -Tuning.BACK else 1f
     /** What the plan makes of an explosion's own time between going off and being passed. */
     private inline fun fly(from: Float, to: Float, t0: Float, step: (Float, Float) -> Float): Float { var w = pace(from); var t = t0; var u = from; val dt = Tuning.DT; while (u < to) { val want = if (held(u)) -Tuning.BACK else 1f; w += (want - w) * min(1f, dt / Tuning.TURN); t = step(t, w); u += dt }; return t }
@@ -61,22 +61,43 @@ class Street(seed: Long) {
         return out
     }
 
+    /**
+     * A street that shows itself, for the title and the guide: few things, far apart, each with one long hold that anybody could copy. Its holds are the finger of the show ([held]),
+     * so nothing there ever changes its mind. [marks] is how closely things are passed, in turn: 0 insane, 1 close, 2 near, 3 too wide.
+     */
+    fun calm(kinds: List<Kind>, z0: Float, v: Float, marks: IntArray = CALM_MARKS): List<Hazard> {
+        holds.clear(); val out = ArrayList<Hazard>(); var u = 3.3f; var side = 1; val end = kinds.singleOrNull()?.takeIf { it.ends && it != Kind.FAN } ?: Kind.CORE; val body = if (kinds.singleOrNull() == end) emptyList() else kinds
+        if (body.isNotEmpty()) for (i in 0 until 40) {
+            val k = body[i % body.size]; val mark = marks[i % marks.size]; var h: Hazard? = null; var n = 0; val from = u
+            while (h == null && n++ < 600) {
+                val want = if (n < 400) mark else 1; val q = Rule(0f, 0, 0f, 0f, when (want) { 0 -> f(1f, 2f); 1 -> f(2.4f, 4.4f); 2 -> f(5f, 7.5f); else -> f(8.5f, 11f) }, 2.8f, kinds); val hold = f(HELD, 0.9f); val e = when (k) { Kind.BRIDGE -> f(0.75f, 1.0f); Kind.TEETH -> f(0.25f, 0.5f); else -> f(0.06f, 0.30f) }; val lead = max(hold + e + 0.35f, when (k) { Kind.TOWER -> f(2.4f, 3.0f); Kind.BRIDGE -> f(2.3f, 2.9f); Kind.TEETH -> f(2.0f, 2.6f); Kind.FAN -> 2.8f; else -> f(1.8f, 2.9f) })
+                holds += floatArrayOf(u - e - max(HELD, hold), u - e); h = make(k, u, k != Kind.BRIDGE && k != Kind.TEETH && k != Kind.FAN && k != Kind.SLAB, q, z0, v, if (n % 2 == 0) side else -side, false, lead)
+                if (h != null) { val g = least(h, u, lead, v); if (g < 0.45f || h.kind == Kind.TOWER && h.at < 1.15f || (0..2).firstOrNull { g < Tuning.near(it, 0f) - 0.15f }.let { it ?: 3 } != want) h = null }; if (h == null) holds.removeAt(holds.size - 1)
+            }
+            if (h != null) { out += h; side = -h.side }; u = from + CALM_GAP
+        }
+        val n = out.size; finale(end, u, 0, Rule(0f, 0, 0f, 0f, 2.2f, 2.35f, kinds), z0, v, side, out, true); for (i in n until out.size) out[i].boss = true; out.last().last = true; return out
+    }
+
+    /** The least air the plan leaves while you pass [h]. */
+    private fun least(h: Hazard, u: Float, lead: Float, v: Float): Float { var g = 99f; for (i in -4..4) g = min(g, h.gap(plan(h, u - lead, u + i * h.half / v / 4f, 0f))); return g }
+
     /** The end of a district: its own kind of trouble, and a fuel tank to win. */
-    private fun finale(k: Kind, u: Float, d: Int, q: Rule, z0: Float, v: Float, side: Int, out: ArrayList<Hazard>) {
+    private fun finale(k: Kind, u: Float, d: Int, q: Rule, z0: Float, v: Float, side: Int, out: ArrayList<Hazard>, calm: Boolean = false) {
         val l = q.l
         when (k) {
             Kind.FAN -> { var c = u + 2.0f; val n = 3 + (if (l > 7f) 1 else 0); val step = max(0.62f, 1.15f - 0.05f * l)
                 for (i in 0 until n) { if (i % 2 == 0) { val h = f(0.22f, 0.40f); val e = f(0.04f, 0.18f); holds += floatArrayOf(c - e - h, c - e) }; c += step }
                 c = u + 2.0f; for (i in 0 until n) { val h = make(Kind.FAN, c, false, q, z0, v, if (i % 2 == 0) side else -side)!!; out += h; c += step } }
             Kind.AVENUE -> { val c = u + 2.6f; val lead = 2.75f; val n = 5 + (if (l > 8f) 1 else 0); val step = max(0.42f, 0.62f - 0.02f * l); holds += floatArrayOf(c - 0.14f - 0.78f, c - 0.14f); if (l > 3f) holds += floatArrayOf(c + 2.5f * step - 0.2f, c + 2.5f * step)
-                for (i in 0 until n) { val p = c + i * step; var h: Hazard? = null; var t = 0; while (h == null && t++ < 40) h = make(Kind.AVENUE, p, false, q, z0, v, if (i % 2 == 0) side else -side, true, lead + i * step); if (h != null) out += h } }
+                for (i in 0 until n) { val p = c + i * step; var h: Hazard? = null; var t = 0; while (h == null && t++ < (if (calm) 300 else 40)) { h = make(Kind.AVENUE, p, false, if (calm) Rule(0f, 0, 0f, 0f, f(2.4f, 5f), 0f, q.kinds) else q, z0, v, if (i % 2 == 0) side else -side, true, lead + i * step); if (calm && h != null && least(h, p, lead + i * step, v) < 0.45f) h = null }; if (h != null) out += h } }
             Kind.VOID -> { // two things that make you hold, and behind them the one that must not be fed
-                var p = u + 2.0f; for (i in 0..1) { val hold = f(0.40f, 0.52f); val e = f(0.05f, 0.16f); holds += floatArrayOf(p - e - hold, p - e); var h: Hazard? = null; var t = 0; while (h == null && t++ < 60) h = make(Kind.TOWER, p, true, q, z0, v, if (i == 0) side else -side); if (h != null) out += h; p += 1.25f }
+                var p = u + 2.0f; for (i in 0..1) { val hold = if (calm) f(HELD, 0.65f) else f(0.40f, 0.52f); val e = f(0.05f, 0.16f); holds += floatArrayOf(p - e - hold, p - e); var h: Hazard? = null; var t = 0; while (h == null && t++ < (if (calm) 400 else 60)) { val a = if (calm) f(2.4f, 3.0f) else 0f; h = make(Kind.TOWER, p, true, if (calm) Rule(0f, 0, 0f, 0f, f(2.4f, 5f), 0f, q.kinds) else q, z0, v, if (i == 0) side else -side, false, a); if (calm && h != null && least(h, p, a, v) < 0.45f) h = null }; if (h != null) out += h; p += if (calm) 1.5f else 1.25f }
                 val c = p + 0.15f; val lead = 3.9f; val h = Hazard(Kind.VOID, z0 + c * v, 1, r.nextInt()); h.half = 8f; h.trig = lead * v; h.a = 0.20f; h.c = 0.40f + 0.02f * min(10f, l); val m = q.air * 1.2f; val want = (Tuning.CORE_Y - Tuning.H - Tuning.R - 5f - m) / 21f
                 var lo = 0.2f; var hi = 1.24f; repeat(24) { val x = (lo + hi) / 2; if (plan(h, c - lead, c, x) < want) lo = x else hi = x }; h.t = lo; h.b = lo; h.plan = plan(h, c - lead, c, lo); h.at = h.plan; out += h }
             else -> { // the core: its hold is the longest
-                val c = u + 2.2f; val lead = 3.4f; val long = 1.05f + 0.05f * min(6f, l); holds += floatArrayOf(c - 0.10f - long, c - 0.10f)
-                val h = Hazard(Kind.CORE, z0 + c * v, 1, r.nextInt()); h.half = 9f; h.trig = lead * v; h.plan = plan(c - lead, c); h.forced = true; h.at = h.plan + 0.12f; h.a = 3.2f; h.b = (Tuning.CORE_Y - Tuning.H - Tuning.R - 4.5f) / h.at - h.a * h.at; out += h }
+                val c = u + 2.2f; val lead = 3.4f; val long = 1.05f + 0.05f * min(6f, l); holds += floatArrayOf(c - 0.10f - long, if (calm) c + 9f / v + 0.08f else c - 0.10f)
+                val h = Hazard(Kind.CORE, z0 + c * v, 1, r.nextInt()); h.half = 9f; h.trig = lead * v; h.plan = plan(c - lead, if (calm) c - 9f / v else c); h.forced = true; h.at = h.plan + 0.12f; h.a = 3.2f; h.b = (Tuning.CORE_Y - Tuning.H - Tuning.R - 4.5f) / h.at - h.a * h.at; out += h }
         }
     }
 
@@ -130,6 +151,9 @@ class Street(seed: Long) {
     }
 
     companion object {
+        /** The shortest hold of a street that shows itself, the time between two things on it, and how closely it passes them. */
+        const val HELD = 0.55f; const val CALM_GAP = 3.6f; val CALM_MARKS = intArrayOf(1)
+        val TITLE = listOf(Kind.TOWER, Kind.TRAIN, Kind.FAN, Kind.TOWER, Kind.SLAB)
         val ORDER = listOf(Kind.TOWER, Kind.BRIDGE, Kind.TRAIN, Kind.TEETH, Kind.SLAB, Kind.GEYSER, Kind.FAN)
         val ENDS = listOf(Kind.CORE, Kind.FAN, Kind.AVENUE, Kind.VOID)
     }
