@@ -13,7 +13,8 @@ open; started; shot 1_title; adb shell pidof $P >/dev/null || bad "NOT RUNNING"
 press settings; shot 2_settings; press Copy; shot 2_copied; press DONE
 press Guide; sleep 2; shot 2_guide; press next; sleep 4; shot 2_guide_wall; press Done
 press PLAY; waitfor "GW run started" "NO RUN"; sleep 9; shot 3_lesson; holdit 900; sleep 1; shot 4_play; press pause; press Main; locks ""; sleep 1; shot 6_again
-press pause; shot 7_paused; adb shell input keyevent HOME; sleep 3; open; sleep 3; shot 8_back; press RESUME
+for t in 1 2 3 4; do now | grep -q AGAIN && press AGAIN; press pause; now | grep -q RESUME && break; done; shot 7_paused;      # nobody holds here, so the run may end first
+ adb shell input keyevent HOME; sleep 3; open; sleep 3; shot 8_back; press RESUME
 adb shell input keyevent BACK; sleep 1; shot 9_back_key
 for r in 1 2 3; do adb shell input keyevent HOME; sleep 2; open; sleep 3; done; adb shell pidof $P >/dev/null || bad "GONE AFTER RESUME"
 adb shell am kill $P; adb shell am force-stop $P; open; sleep 12; shot 10_after_kill
