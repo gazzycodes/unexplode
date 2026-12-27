@@ -39,7 +39,7 @@ object Models {
     private const val NEVER = 999f
     private val C16 = cosh(1.6f) - 1f
 
-    fun build(h: Hazard, o: Pieces) { o.clear(); val r = Random(h.seed.toLong()); when (h.kind) { Kind.TOWER -> tower(h, o, r); Kind.BRIDGE -> bridge(h, o, r); Kind.TRAIN -> train(h, o, r); Kind.SLAB -> slab(h, o, r); Kind.GEYSER -> geyser(h, o, r); Kind.CORE -> core(h, o, r) } }
+    fun build(h: Hazard, o: Pieces) { o.clear(); val r = Random(h.seed.toLong()); when (h.kind) { Kind.TOWER, Kind.AVENUE -> tower(h, o, r); Kind.BRIDGE -> bridge(h, o, r); Kind.TRAIN -> train(h, o, r); Kind.SLAB -> slab(h, o, r); Kind.GEYSER -> geyser(h, o, r); Kind.CORE, Kind.VOID -> core(h, o, r); Kind.TEETH -> teeth(h, o, r); Kind.FAN -> fan(h, o, r) } }
     private fun Random.f(a: Float, b: Float) = a + (b - a) * nextFloat()
 
     /** When a tower has tipped as far as [q]. */
@@ -134,6 +134,30 @@ object Models {
         for (e in intArrayOf(-1, 1)) for (j in 0 until 9) o.put(e * (Tuning.STREET - 0.6f - j * 0.0f), 3f + j * 6f, 0f, NEVER, 1.2f, 3.05f, 1.6f, 7, r.nextFloat(), mode = 3); for (e in intArrayOf(-1, 1)) o.put(e * (Tuning.STREET - 1.9f), 27f, -1.7f, NEVER, 0.12f, 27f, 0.12f, 3, 0.5f, mode = 3, extra = 1f)
         for (i in 0 until 26) { val a = i / 26f * 6.283f; o.put(cos(a) * 12.5f, Tuning.CORE_Y + sin(a) * 12.5f, 0f, NEVER, 1.0f, 1.0f, 1.7f, 7, r.nextFloat(), mode = 3); o.put(cos(a) * 11.4f, Tuning.CORE_Y + sin(a) * 11.4f, -1.3f, NEVER, 0.35f, 0.35f, 0.2f, 3, 0.5f, mode = 3, extra = 1f) }
         for (i in 0 until 12) { val a = r.f(0f, 6.283f); o.puff(cos(a) * 8f, Tuning.CORE_Y + sin(a) * 8f, 0f, r.f(0f, 0.3f), cos(a) * 24f, sin(a) * 24f, r.f(-14f, 14f), r.f(4f, 7f), r.f(1.2f, 2f), 0f, 1f, r.nextFloat()) }
+    }
+
+    /** Two rows of crystals that grow out of the fronts. They point at your line, and they meet when you hold. */
+    private fun teeth(h: Hazard, o: Pieces, r: Random) {
+        o.box[2] = -1f; val step = 3.3f
+        for (s in intArrayOf(-1, 1)) {
+            for (i in 0 until 6) { val y = 1.2f + (i + (if (s > 0) 0.5f else 0f)) * step; for (k in 0..2) { val l = 7.6f + r.f(0f, 0.6f); val th = r.f(1.45f, 1.95f) * (if (k == 0) 1f else r.f(0.35f, 0.65f)); o.put(s * (l + (if (k == 0) 0f else r.f(0.8f, 2.6f))), y + (if (k == 0) 0f else step * r.f(0.3f, 0.7f)), (if (k == 0) r.f(-0.5f, 0.5f) else r.f(-2.2f, 2.2f)), NEVER, l, th, th * r.f(0.8f, 1.2f), 8, r.nextFloat()) } }
+            // the seam in the front they come out of
+            o.put(s * (Tuning.STREET - 0.1f), 11f, 0f, NEVER, 0.9f, 11.4f, 3.2f, 7, r.nextFloat(), mode = 3); for (e in intArrayOf(-1, 1)) o.put(s * (Tuning.STREET - 1.05f), 11f, e * 3.0f, NEVER, 0.10f, 11.4f, 0.16f, 3, r.nextFloat(), mode = 3, extra = 0.7f)
+        }
+    }
+
+    /** A turbine that broke loose: four blades on a hub over the road. */
+    private fun fan(h: Hazard, o: Pieces, r: Random) {
+        o.box[2] = -1f; val w = Tuning.WIDE; val l = Tuning.BLADE
+        for (q in 0..3) { val cx = if (q == 0) 1f else if (q == 2) -1f else 0f; val cy = if (q == 1) 1f else if (q == 3) -1f else 0f
+            fun box(d: Float, side: Float, z: Float, along: Float, across: Float, deep: Float, m: Int, ex: Float = 0f) = o.put(cx * d - cy * side, cy * d + cx * side, z, NEVER, if (cx != 0f) along else across, if (cx != 0f) across else along, deep, m, r.nextFloat(), extra = ex)
+            box(l * 0.36f, 0f, 0f, l * 0.36f - 0.8f, w * 0.75f, 0.75f, 7); box(l * 0.80f, 0f, 0f, l * 0.20f - 0.05f, w, 0.55f, 7); for (e in intArrayOf(-1, 1)) box(l * 0.56f, e * (w - 0.08f), -0.5f, l * 0.42f, 0.10f, 0.16f, 3, 0.9f); box(l - 0.14f, 0f, 0f, 0.14f, w, 0.62f, 3, 1f)
+            for (i in 0 until 4) box(3f + i * 2.6f, 0f, -0.75f, 0.9f, w * 0.45f, 0.10f, 7) }
+        for (i in 0 until 8) { val a = i / 8f * 6.283f; o.put(cos(a) * 1.7f, sin(a) * 1.7f, 0f, NEVER, 0.8f, 0.8f, 1.3f, 7, r.nextFloat()); o.put(cos(a) * 1.2f, sin(a) * 1.2f, -1.32f, NEVER, 0.28f, 0.28f, 0.10f, 3, r.nextFloat(), extra = 1f) }
+        // the frame it hung in, torn on one side
+        for (e in intArrayOf(-1, 1)) { for (j in 0 until 9) o.put(e * (Tuning.STREET - 0.4f), 2.5f + j * 5f, 2.6f, NEVER, 0.9f, 2.45f, 0.9f, 7, r.nextFloat(), mode = 3); o.put(e * 7.4f, Tuning.HUB, 2.6f, NEVER, 6.4f, 0.55f, 0.5f, 7, r.nextFloat(), mode = 3); o.put(e * 7.4f, Tuning.HUB + 0.62f, 2.0f, NEVER, 6.2f, 0.07f, 0.07f, 3, r.nextFloat(), mode = 3, extra = 0.5f) }
+        for (i in 0 until 60) { val a = r.f(0f, 6.283f); val d = r.f(1f, 13f); o.put(cos(a) * d, Tuning.HUB + sin(a) * d, r.f(-1f, 3f), r.f(0f, 0.2f), r.f(0.1f, 0.5f), r.f(0.1f, 0.5f), r.f(0.1f, 0.5f), if (i % 3 == 0) 2 else 7, r.nextFloat(), cos(a) * r.f(3f, 16f), sin(a) * r.f(3f, 16f), r.f(-10f, 10f), r.f(-7f, 7f), 3, 1.5f) }
+        for (i in 0 until 16) { val a = r.f(0f, 6.283f); o.puff(cos(a) * 2f, Tuning.HUB + sin(a) * 2f, 1f, r.f(0f, 0.12f), cos(a) * r.f(6f, 26f), sin(a) * r.f(6f, 26f), r.f(-10f, 10f), r.f(3f, 6f), r.f(0.9f, 1.8f), if (i % 3 == 2) 1f else 0f, 2f, r.nextFloat()) }
     }
 
     /** Harmless: somewhere up a house front something blows out. It makes the whole street part of it. */

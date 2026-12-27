@@ -39,7 +39,10 @@ open class Unexplode(private val platform: Platform) : ApplicationAdapter() {
         platform.step("words"); ui = Ui(); guard = FrameGuard(design, if (save.sharp in 40..100) save.sharp / 100f else design)
         platform.step("sound"); audio = try { platform.openAudio()?.let { AudioEngine(it) } } catch (e: Throwable) { Gdx.app.error("Unexplode", "sound", e); null }
         audio?.musicOn = save.music; audio?.soundOn = save.sound; audio?.start(); ui.heard = { audio?.play("tap", 0.7f) }
-        title(); lost = platform.graphicsId(); witness = Witness(); born = witness.births; Gdx.input.inputProcessor = Hand(); Gdx.input.setCatchKey(Input.Keys.BACK, true); Gdx.input.setCatchKey(Input.Keys.MENU, true); platform.wantFps(0); platform.step("first picture")
+        title(); lost = platform.graphicsId(); witness = Witness(); born = witness.births; Gdx.input.inputProcessor = Hand(); Gdx.input.setCatchKey(Input.Keys.BACK, true); Gdx.input.setCatchKey(Input.Keys.MENU, true); platform.step("first picture")
+        save.opens++; if (save.pace == 90 && save.opens % 10 == 0) save.pace = 0          // now and then the full speed gets another chance
+        // the coloured edges came with build 2: whoever knew the towers before gets shown once more, with them
+        if (save.told and 64 == 0) { save.known = save.known and 1.inv(); save.told = (save.told and 7.inv()) or 64 }; save.flush(); platform.wantFps(save.pace)
         log("started best=${save.best} runs=${save.runs} rules=1")
     }
     private fun log(s: String) = Gdx.app.log("Unexplode", "GW $s")
@@ -48,22 +51,23 @@ open class Unexplode(private val platform: Platform) : ApplicationAdapter() {
     // ---------------------------------------------------------------- runs
     private fun fresh(s: Sim) { sim = s; fx.reset(s); audio?.hush(); acc = 0f; pops.clear(); shown = 0f; passed = false; ends = 0f; finger = false; lesson = null; tellFor = 0f }
     private fun title() { fresh(Sim(7L + save.runs, 1)); show = Bot(7L, Bot.Habit.CHOOSER, 0f, 0f); fx.menu = 1f }
-    fun begin(seed: Long = System.nanoTime()) { fresh(Sim(seed)); go(Mode.PLAY); guard.fresh(); save.runs++; audio?.play("go", 0.8f); audio?.fromTheTop(); log("run started seed=$seed known=${save.known}") }
+    fun begin(seed: Long = System.nanoTime(), level: Float = if (Integer.bitCount(save.known) < 4) 0f else ((save.skill / 100f) * 0.45f - 0.4f).coerceIn(0f, 2.5f)) { fresh(Sim(seed, 0, null, level)); frames = 0; played = 0f; slowest = 0f; hz = 0f; told = -1; go(Mode.PLAY); guard.fresh(); save.runs++; audio?.play("go", 0.8f); audio?.fromTheTop(); log("run started seed=$seed known=${save.known}") }
+    private var frames = 0; private var played = 0f; private var slowest = 0f; private var hz = 0f; private var told = -1
     fun useBot(b: Bot?) { bot = b; if (b == null) finger = false }
     private fun go(m: Mode) { mode = m; since = 0f; quiet = 0f; platform.stayLit(m == Mode.PLAY); ui.forgetTouch(); touched = false }
     fun menu() { title(); go(Mode.TITLE) }
     /** The run that waits while you read the guide. */
     private var kept: Sim? = null
     private fun leaveGuide() { val k = kept; kept = null; if (k == null) menu() else { fresh(k); shown = k.score.toFloat(); go(Mode.PAUSE) } }
-    fun guide(p: Int) { if (mode == Mode.PAUSE) kept = sim else if (mode != Mode.GUIDE) kept = null;  page = p; val k = Kind.values()[p]; fresh(Sim(3L + p, 0, k)); show = Bot(3L, Bot.Habit.CHOOSER, 0f, 0f); if (mode != Mode.GUIDE) go(Mode.GUIDE); save.told = save.told or 16 }
+    fun guide(p: Int) { if (mode == Mode.PAUSE) kept = sim else if (mode != Mode.GUIDE) kept = null;  page = p; val k = PAGES[p]; fresh(Sim(3L + p, 0, k ?: Kind.TOWER)); if (k == null) sim.wind(); show = Bot(3L, Bot.Habit.CHOOSER, 0f, 0f); if (mode != Mode.GUIDE) go(Mode.GUIDE); save.told = save.told or 16 }
 
     private fun over() {
         wasBest = save.best; newBest = sim.score > wasBest && sim.score > 0; if (newBest) save.best = sim.score; save.far = max(save.far, sim.z.toInt()); save.nerve = max(save.nerve, sim.bestNerve); save.cores = max(save.cores, sim.district)
-        val k = sim.killer!!; val line = "%.0fs %dm score %d %s%s at %.2f of %.2f fuel %.2f cores %d nerve %d graze %d/%d/%d wide %d fps %.0f sharp %.2f heat %d".format(java.util.Locale.US, sim.time, sim.z.toInt(), sim.score, k.kind.name, if (sim.dry) " dry" else "", k.t, k.at, sim.fuel, sim.district, sim.bestNerve, sim.tiers[0], sim.tiers[1], sim.tiers[2], sim.wides, guard.fps, guard.scale, platform.heat)
-        save.log = (save.log.split("\n").filter { it.isNotEmpty() } + line).takeLast(20).joinToString("\n"); save.sharp = (guard.scale * 100).toInt(); save.flush(); log("result $line best=${save.best}"); if (newBest && wasBest > 0L) audio?.play("best", 0.8f); go(Mode.RESULT)
+        val k = sim.killer!!; val line = "%.0fs %dm score %d %s%s at %.2f of %.2f fuel %.2f cores %d nerve %d graze %d/%d/%d wide %d level %.1f over %d fps %.0f low %.0f of %.0f sharp %.2f heat %d".format(java.util.Locale.US, sim.time, sim.z.toInt(), sim.score, k.kind.name, if (sim.dry) " dry" else "", k.t, k.at, sim.fuel, sim.district, sim.bestNerve, sim.tiers[0], sim.tiers[1], sim.tiers[2], sim.wides, sim.level, sim.overs, frames / max(0.1f, played), 1f / max(0.004f, slowest), hz, guard.scale, platform.heat)
+        save.log = (save.log.split("\n").filter { it.isNotEmpty() } + line).takeLast(20).joinToString("\n"); save.sharp = (guard.scale * 100).toInt(); save.skill = (save.skill + (sim.level * 100f - save.skill) * 0.3f).toInt(); if (guard.uneven && save.pace != 90 && platform.has(90)) { save.pace = 90; platform.wantFps(90); log("steady 90") }; save.flush(); log("result $line best=${save.best}"); if (newBest && wasBest > 0L) audio?.play("best", 0.8f); go(Mode.RESULT)
     }
     /** What a tester can paste into the chat: the phone and the last runs. Nothing leaves the phone by itself. */
-    private fun report() = "Unexplode ${platform.versionName}\n${platform.device}, ${renderer.outW}x${renderer.outH} at ${platform.refresh.toInt()} Hz\nbest ${save.best}, runs ${save.runs}, farthest ${save.far} m, cores ${save.cores}, nerve ${save.nerve}, lessons ${save.known}\n${save.log}"
+    private fun report() = "Unexplode ${platform.versionName}\n${platform.device}, ${renderer.outW}x${renderer.outH}, screen ${platform.paces} Hz${if (save.pace > 0) ", steady ${save.pace}" else ""}\nbest ${save.best}, runs ${save.runs}, farthest ${save.far} m, cores ${save.cores}, nerve ${save.nerve}, lessons ${save.known}, skill ${save.skill}\n${save.log}"
     private fun buzz(ms: Int, k: Float) { if (save.buzz && drawing && mode == Mode.PLAY) platform.buzz(ms, k) }
 
     private inner class Hand : InputAdapter() {
@@ -104,16 +108,23 @@ open class Unexplode(private val platform: Platform) : ApplicationAdapter() {
     private fun teach(dt: Float): Float {
         press = 0; if (mode != Mode.PLAY || sim.dead) return 1f
         if (sim.armed != null) { press = 2; tell = "LET GO!"; tellFor = 0.2f; return 0.25f }
-        val h = sim.next() ?: return 1f; val bit = 1 shl h.kind.ordinal; val seen = save.known and bit != 0; if (seen && !(h.kind == Kind.TOWER && save.told and 7 != 7)) { if (lesson != null) lesson = null; return 1f }
+        val h = sim.next() ?: return 1f; val end = sim.end; val fresh = { k: Kind -> save.known and (1 shl k.ordinal) == 0 }
+        // the end of a district is one thing, even when it begins with others
+        if (h.boss && end != null && end.kind == Kind.VOID && fresh(Kind.VOID)) { lesson = Kind.VOID; if (h.live && fresh(h.kind).not()) return if (h.kind == Kind.VOID && sim.back) { press = 2; 0.15f } else 0.75f }
+        else if (!fresh(h.kind) && !(h.kind == Kind.TOWER && save.told and 7 != 7)) { if (lesson != null) lesson = null; shut = false; return 1f }
         if (!h.live) { if (h.trig + sim.v * 0.35f > h.z - sim.z && lesson != h.kind) lesson = h.kind; return 1f }
-        if (h.kind == Kind.CORE && lesson == Kind.CORE && h.t < 0.05f) sim.gift(0.75f)
-        lesson = h.kind; val s = (h.z - h.half - sim.z) / sim.v; if (s < 0f) return 1f; val free = sim.foresee(h, 9f, 9f); val want = when (h.kind) { Kind.CORE -> 1.0f; Kind.BRIDGE -> 0.6f; else -> 1.8f }
+        if (h.kind == Kind.CORE && lesson == Kind.CORE && h.t < 0.05f) sim.gift(0.75f) else if (sim.fuel < 0.15f) sim.gift(0.4f)
+        if (lesson != Kind.VOID) lesson = h.kind; val s = (h.z - h.half - sim.z) / sim.v; if (s < 0f) return 1f
+        // crystals have to be seen closing before anyone believes it
+        if (h.kind == Kind.TEETH) { if (h.t > 0.75f) shut = true; if (!shut) { if (s > 1.5f) return 0.9f; if (s < 0.75f) return 0.6f; if (!sim.back) { press = 1; return 0.03f }; return 0.75f }; if (sim.back) { press = 2; return 0.07f }; return 0.6f }
+        val free = if (h.kind == Kind.AVENUE) sim.hazards.filter { it.kind == Kind.AVENUE && !it.done }.minOf { sim.foresee(it, 9f, 9f) } else sim.foresee(h, 9f, 9f); val want = when (h.kind) { Kind.CORE, Kind.AVENUE -> 1.0f; Kind.BRIDGE -> 0.6f; else -> 1.8f }
         if (sim.back) { if (free > want && h.kind != Kind.BRIDGE || h.kind == Kind.BRIDGE) { press = 2; return if (h.kind == Kind.CORE) 0.35f else 0.10f }; return if (h.kind == Kind.CORE) 1f else 0.65f }
         // the later you have to decide, the more you see of it: so first let it go off
-        val ripe = if (h.kind == Kind.TOWER) h.at * 0.66f else if (h.kind == Kind.CORE) 0.9f else 0.55f
+        val ripe = if (h.kind.falls) h.at * 0.66f else if (h.kind == Kind.CORE) 0.9f else 0.55f
         if (free < 0.5f && h.t > ripe * 0.6f) { if (h.t > ripe) { press = 1; return 0.03f }; return 0.5f }
         return if (s < 0.9f) 0.45f else 0.7f
     }
+    private var shut = false
     private fun say(t: String, secs: Float) { tell = t; tellFor = secs }
     private fun learnt(h: Hazard) { val was = save.known; if (h.kind == Kind.TOWER) { val n = save.told and 7; if (n < 7) save.told = (save.told and 7.inv()) or (n * 2 + 1) }; save.known = save.known or (1 shl h.kind.ordinal); lesson = null; if (save.known != was) save.flush() }
 
@@ -121,10 +132,15 @@ open class Unexplode(private val platform: Platform) : ApplicationAdapter() {
     override fun render() {
         if (stale || witness.births != born) { rebuild(); if (stale || gone) return }
         val real = Gdx.graphics.deltaTime
-        if (guard.frame(real, platform.refresh, mode == Mode.PLAY && !sim.dead, sim.back, platform.heat >= 3)) { renderer.resize(Gdx.graphics.width, Gdx.graphics.height, guard.scale); if (guard.capped) platform.wantFps(60) else platform.wantFps(0); log("sharpness ${guard.scale} capped=${guard.capped} fps=${guard.fps}") }
+        if (guard.frame(real, platform.refresh, mode == Mode.PLAY && !sim.dead, sim.back, platform.heat >= 3)) { renderer.resize(Gdx.graphics.width, Gdx.graphics.height, guard.scale); if (guard.capped) platform.wantFps(60) else platform.wantFps(save.pace); log("sharpness ${guard.scale} capped=${guard.capped} fps=${guard.fps}") }
+        if (mode == Mode.PLAY && !sim.dead && real < 0.25f) { frames++; played += real; if (played > 1f) { late[lateAt++ % late.size] = real; slowest = max(slowest * 0.9995f, late.average().toFloat()) }; hz = max(hz, platform.refresh) }
         frame(real); if (opened < 3 && ++opened == 3) platform.step("")
     }
 
+    /** The slowest third of a second of a run says more about how it felt than the average. */
+    /** Tests add to the score that is shown, to see whether a long number still fits. */
+    var more = 0L
+    private val late = FloatArray(30); private var lateAt = 0
     fun frame(real: Float) {
         val dt = min(real, 0.05f); clock += dt; since += dt; quiet += dt; copied -= dt; hop *= exp(-dt * 9f); tellFor -= dt; val back0 = mode == Mode.TITLE || mode == Mode.SETTINGS && from == Mode.TITLE; val demo = back0 || mode == Mode.GUIDE; val moving = mode == Mode.PLAY || demo || mode == Mode.RESULT
         fx.menu += ((if (back0) 1f else 0f) - fx.menu) * (1f - exp(-dt * 4.5f)); var world = 0f; var step = dt; fx.raise += ((if (mode == Mode.GUIDE) 1f else 0f) - fx.raise) * (1f - exp(-dt * 6f))
@@ -166,6 +182,8 @@ open class Unexplode(private val platform: Platform) : ApplicationAdapter() {
                     Kind.SLAB -> { a?.blast("blow2", 0.6f * loud, 3f); a?.blast("land", 1f * loud, 0f, 0f, h.out) }
                     Kind.GEYSER -> { a?.blast("geyser", 1f * loud); a?.blast("land", 0.8f * loud, 2f, 0f, 2 * h.b / Tuning.G) }
                     Kind.CORE -> a?.blast("core", 0.9f * loud)
+                    Kind.TEETH -> a?.play("teeth", 0.7f * loud); Kind.FAN -> a?.blast("fan", 0.9f * loud, ((h.seed shr 3) and 3) - 1.5f, 0f); Kind.VOID -> a?.play("void", 0.8f * loud)
+                    Kind.AVENUE -> { a?.blast(if (h.seed and 1 == 0) "blow1" else "blow2", 0.7f * loud, ((h.seed shr 3) and 3) - 2.5f, pan); a?.blast("strike", 0.9f * loud, -2f, -pan, h.at * 0.95f) }
                 }
                 buzz(18, 0.45f) }
             Ev.HOLD -> { a?.play("hold", 0.45f * loud); buzz(10, 0.3f) }
@@ -175,9 +193,13 @@ open class Unexplode(private val platform: Platform) : ApplicationAdapter() {
             Ev.GRAZE -> { val t = h!!.grade; a?.play("graze$t", (1f - 0.25f * t) * loud, 0f, -h.side * 0.3f); if (t < 2) a?.play("ting", 0.5f * loud, SCALE[min(SCALE.size - 1, sim.nerve)].toFloat()); buzz(if (t == 0) 60 else if (t == 1) 30 else 12, if (t == 0) 1f else 0.6f)
                 pop(when (t) { 0 -> "INSANE"; 1 -> "CLOSE"; else -> "NEAR" }, if (t == 0) 2 else 1, when (t) { 0 -> 0x7CF3FF; 1 -> 0xFFE2A8; else -> 0xC9B8B0 }, if (t == 0) 0.9f else 0.65f, if (t == 0) 1f else if (t == 1) 1f else 0.72f); pop("+${num(e.n.toLong())}", 0, 0xFFFFFF, 0.65f, 1f, 2)
                 if (mode == Mode.PLAY) { learnt(h); if (save.told and 8 == 0 && t < 2) { save.told = save.told or 8; say("Close calls refill your fuel.", 2.6f) }; if (!passed && save.best > 0 && sim.score > save.best) { passed = true; pop("NEW BEST", 2, 0xFFD060, 1.6f, 0.8f, 3); a?.play("best", 0.6f) } } }
-            Ev.WIDE -> { a?.play("wide", 0.4f * loud); if (e.n > 0) pop("TOO SAFE", 0, 0x9A90A0, 0.6f, 1f); if (mode == Mode.PLAY) learnt(h!!) }
+            Ev.WIDE -> { a?.play("wide", 0.4f * loud); pop("${kotlin.math.ceil(e.k).toInt()} m too far", 0, 0xB4AAB8, 0.8f, 1f); if (mode == Mode.PLAY) learnt(h!!) }
             Ev.CORE -> if (mode == Mode.PLAY) learnt(h!!)
             Ev.BOOM -> { a?.play("mega", 1f * loud); a?.play("best", 0.5f * loud); pop("UNEXPLODED", 2, 0xFFFFFF, 1.9f, 0.82f, 3); pop("+${num(e.n.toLong())}   DISTRICT ${sim.district + 1}", 1, 0xFFD9A0, 1.9f, 0.8f, 4); buzz(220, 1f) }
+            Ev.READY -> { a?.play("full", 0.7f * loud); buzz(40, 0.8f) }
+            Ev.OVER -> { a?.play("over", 0.9f * loud); a?.play("mega", 0.5f * loud); pop("UNSTOPPABLE", 2, 0xFFD060, 1.7f, 0.82f, 3); buzz(160, 1f); if (mode == Mode.PLAY && save.told and 32 == 0) { save.told = save.told or 32; say("Smash through everything!", 3f) } }
+            Ev.SMASH -> { a?.play("smash", 0.85f * loud, (sim.smashed % 5) - 2f, -h!!.side * 0.3f); pop("+${num(e.n.toLong())}", 1, 0xFFE2A8, 0.55f, 1f); buzz(45, 1f) }
+            Ev.CALM -> { a?.play("release", 1f * loud); buzz(60, 0.8f) }
             Ev.DIE -> { a?.play("die", 1f * loud); buzz(180, 1f) }
             else -> {}
         }
@@ -221,46 +243,51 @@ open class Unexplode(private val platform: Platform) : ApplicationAdapter() {
     private fun gauge(y: Float, w: Float, h: Float) {
         val u = ui.u; val x = (ui.w - w) / 2; val f = sim.fuel; val bad = f < 0.22f; val beat = if (bad) 0.5f + 0.5f * sin(clock * 18f) else 0f; val c = if (sim.back) 0xFF8A2A else if (bad) 0xFF3020 else 0x54D8FF
         ui.plate(x - 7f * u, y - 7f * u, w + 14f * u, h + 14f * u, 0x080B16, 0.72f, if (bad) 0xFF5A40 else 0xFFFFFF, if (bad) 0.4f + 0.6f * beat else 0.35f, 3f * u); if (f > 0.01f) ui.plate(x, y, max(h, w * f), h, c, 1f, 0xFFFFFF, 0.85f, 2f * u, (8f + 16f * fx.glow) * u, 1f)
-        val core = sim.hazards.lastOrNull { it.kind == Kind.CORE && !it.done }; if (core != null && core.z - sim.z < sim.v * 14f) { val q = min(0.95f, (max(0f, (core.trig / sim.v - core.at) / (1f + Tuning.BACK)) + 0.12f) * sim.burn); val ok = f >= q; ui.panel(x + w * q - 3f * u, y - 16f * u, 6f * u, h + 32f * u, 2f * u, 1f, if (ok) 1f else 0.8f, if (ok) 1f else 0.3f, 1f); ui.text("CORE", ui.small, x + w * q - 100f * u, y + h + 58f * u, 200f * u, Align.center, 1f, if (ok) 1f else 0.8f, if (ok) 1f else 0.3f, 1f, 0.75f) }
+        // close calls fill the line above it; when that is full, nothing can stop you
+        val d = if (sim.over > 0f) sim.over / Tuning.OVER else sim.drive; val ready = sim.over > 0f || sim.drive >= 1f; val dy = y + h + 16f * u; val dh = 16f * u; val glow = if (ready) 0.7f + 0.3f * sin(clock * 20f) else 0.75f
+        ui.panel(x, dy, w, dh, 5f * u, 0.03f, 0.04f, 0.09f, 0.7f, 1f, 0.85f, 0.45f, 0.35f, 2f * u); if (d > 0.01f) ui.panel(x, dy, w * min(1f, d), dh, 5f * u, 1f * glow, 0.74f * glow, 0.12f * glow, 1f, glow = (if (ready) 22f else 7f) * u); ui.part("drive", x, dy, w, dh); ui.part("fuel", x, y, w, h)
+        val core = sim.end?.takeIf { it.kind == Kind.CORE }; if (core != null && core.z - sim.z < sim.v * 9f && press == 0) { val q = min(0.95f, (max(0f, (core.trig / sim.v - core.at) / (1f + Tuning.BACK)) + 0.12f) * sim.burn); val ok = f >= q; ui.panel(x + w * q - 3f * u, y - 12f * u, 6f * u, h + 24f * u, 2f * u, 1f, if (ok) 1f else 0.8f, if (ok) 1f else 0.3f, 1f); ui.text("CORE", ui.small, x + w * q - 100f * u, dy + dh + 44f * u, 200f * u, Align.center, 1f, if (ok) 1f else 0.8f, if (ok) 1f else 0.3f, 1f, 0.75f) }
         ui.text("FUEL", ui.small, x + 26f * u, y + h / 2 + ui.small.capHeight * 0.4f, 300f * u, Align.left, 0.02f, 0.05f, 0.10f, if (f > 0.25f) 0.9f else 0f, 0.8f)
     }
     private fun hud() {
-        val u = ui.u; val d = 118f * u; ui.text(num(shown.toLong()), ui.huge, 44f * u, ui.top - 6f * u, ui.w, Align.left, 1f, 1f, 1f, 1f, 0.86f * (1f + 0.08f * hop))
-        val m = 1 + sim.nerve; if (m > 1) ui.text("x$m", ui.big, 46f * u, ui.top - 150f * u, ui.w, Align.left, 1f, 0.80f - 0.025f * m, 0.35f - 0.015f * m, 1f, 1f + 0.35f * fx.glow.coerceAtMost(1f))
-        // how far the core still is
-        val core = sim.hazards.lastOrNull { it.kind == Kind.CORE && !it.done }; if (core != null) { val w = ui.w - 2 * 46f * u; val q = ((sim.z - sim.fromZ) / (core.z - sim.fromZ)).coerceIn(0f, 1f); val y = ui.top + 14f * u; ui.panel(46f * u, y, w, 7f * u, 4f * u, 1f, 1f, 1f, 0.25f); ui.panel(46f * u, y, w * q, 7f * u, 4f * u, 1f, 0.55f, 0.2f, 1f); ui.panel(46f * u + w - 13f * u, y - 9f * u, 26f * u, 26f * u, 13f * u, 1f, 0.75f, 0.35f, 1f, glow = 10f * u) }
+        // from the top: score and chain, how far it is to the end, the lesson, the big words. Each has its own height, so none ever stands on another
+        val u = ui.u; val d = 118f * u; val m = 1 + sim.nerve; val pts = num(shown.toLong() + more); val chain = if (m > 1) 215f * u else 0f; val s0 = min(0.86f, (ui.w - d - 160f * u - chain) / (ui.width(pts, ui.huge) + 1f)); val y0 = ui.top - 6f * u
+        ui.text(pts, ui.huge, 44f * u, y0, ui.w, Align.left, 1f, 1f, 1f, 1f, s0 * (1f + 0.05f * hop)); if (m > 1) { val k = 0.92f * (1f + 0.12f * fx.glow.coerceAtMost(1f)); ui.text("x$m", ui.big, 44f * u + ui.width(pts, ui.huge) * s0 * 1.05f + 22f * u, y0 - ui.huge.capHeight * s0 + ui.big.capHeight * k, chain, Align.left, 1f, max(0.62f, 0.92f - 0.015f * m), max(0.12f, 0.50f - 0.02f * m), 1f, k) }
+        val end = sim.end; if (end != null) { val w = ui.w - 2 * 46f * u; val q = ((sim.z - sim.fromZ) / (end.z - sim.fromZ)).coerceIn(0f, 1f); val y = ui.top - 160f * u; val v = end.kind == Kind.VOID; ui.panel(46f * u, y, w, 7f * u, 4f * u, 1f, 1f, 1f, 0.25f); ui.panel(46f * u, y, w * q, 7f * u, 4f * u, if (v) 0.7f else 1f, if (v) 0.2f else 0.55f, if (v) 1f else 0.2f, 1f); ui.panel(46f * u + w - 26f * u, y - 9f * u, 26f * u, 26f * u, 13f * u, if (v) 0.8f else 1f, if (v) 0.3f else 0.75f, if (v) 1f else 0.35f, 1f, glow = 10f * u); ui.part("way", 46f * u, y - 9f * u, w, 26f * u)
+            // it is announced, so there is something to be afraid of
+            if (told != sim.district && !sim.dead && sim.gate - sim.z < sim.v * 3.6f && sim.over <= 0f) { told = sim.district; pop(ENDS[end.kind]!!.first, 2, if (v) 0xF0C8FF else 0xFFFFFF, 1.8f, 0.82f, 3); audio?.play("ahead", 0.8f) } }
         if (!sim.dead) gauge(ui.bottom + 40f * u, ui.w - 200f * u, 62f * u)
-        for (p in pops) { val q = p.age / p.life; val a = min(1f, (1f - q) * 4f); val f = when (p.f) { 0 -> ui.mid; 1 -> ui.big; else -> ui.huge }; val k = p.size * (1f + 0.6f * exp(-p.age * 17f)); val s = min(k, (ui.w - 60f * u) / (ui.width(p.text, f) + 1f)); val y = when (p.seat) { 0 -> ui.h * 0.215f; 1 -> ui.h * 0.215f; 2 -> ui.h * 0.158f; 3 -> ui.h * 0.80f; else -> ui.h * 0.80f - 150f * u } + 26f * u * q; ui.center(p.text, f, y, r(p.c), g(p.c), b(p.c), a, s) }
+        for (p in pops) { if (press > 0 && p.seat < 3) continue; val q = p.age / p.life; val a = min(1f, (1f - q) * 4f); val f = when (p.f) { 0 -> ui.mid; 1 -> ui.big; else -> ui.huge }; val k = p.size * (1f + 0.6f * exp(-p.age * 17f)); val s = min(k, (ui.w - 60f * u) / (ui.width(p.text, f) + 1f)); val y = when (p.seat) { 0, 1 -> max(ui.h * 0.225f, ui.bottom + 420f * u); 2 -> max(ui.h * 0.225f, ui.bottom + 420f * u) - 165f * u; 3 -> ui.top - 350f * u; else -> ui.top - 500f * u } + (if (p.seat < 3) 26f * u * q else 0f); ui.center(p.text, f, y, r(p.c), g(p.c), b(p.c), a, s) }
         if (!sim.dead && ui.square(ui.w - d - 40f * u, ui.top - d - 10f * u, d, 0)) hold()
         if (sim.dead) return
         // the lesson speaks in the middle of the road, where you are looking anyway
-        val l = lesson; val y1 = ui.h * 0.185f
+        val l = lesson; val y1 = max(ui.h * 0.185f, ui.bottom + 300f * u)
         if (press > 0) { val t = if (press == 1) "HOLD" else "LET GO"; ui.center(t, ui.huge, y1 + 40f * u, if (press == 1) 0.45f else 1f, if (press == 1) 0.92f else 0.62f, if (press == 1) 1f else 0.2f, 1f, 1.15f + 0.07f * sin(clock * 16f)) }
         val line = if (l != null) TALK[l.ordinal].first else if (tellFor > 0f && sim.armed == null) tell else ""
-        if (line.isNotEmpty()) { val s = fit(line, ui.mid, ui.w - 150f * u); val w = ui.width(line, ui.mid) * s + 70f * u; ui.panel((ui.w - w) / 2, ui.h * 0.845f - 30f * u, w, 104f * u, 14f * u, 0.03f, 0.04f, 0.09f, 0.72f); ui.center(line, ui.mid, ui.h * 0.845f + 22f * u + ui.mid.capHeight * s / 2, 1f, 0.95f, 0.88f, 1f, s) }
+        if (line.isNotEmpty()) { val s = fit(line, ui.mid, ui.w - 150f * u); val w = ui.width(line, ui.mid) * s + 70f * u; val y = ui.top - 296f * u; ui.panel((ui.w - w) / 2, y, w, 104f * u, 14f * u, 0.03f, 0.04f, 0.09f, 0.72f); ui.part("lesson", (ui.w - w) / 2, y, w, 104f * u); ui.center(line, ui.mid, y + 52f * u + ui.mid.capHeight * s / 2, 1f, 0.95f, 0.88f, 1f, s) }
     }
 
     /** Why it ended, in words that say what to do next time. */
-    private fun why(): Pair<String, String> { val h = sim.killer!!; if (sim.dry) return "OUT OF FUEL" to "Playing safe burns it. Close calls refill it."
-        return when (h.kind) { Kind.TOWER -> "CRUSHED" to "The tower was already too low. Hold a bit longer."; Kind.BRIDGE -> "WALL" to "It had not blown open yet. Let go sooner."; Kind.TRAIN -> "HIT BY THE TRAIN" to (if (h.cx(h.t) * h.side > 0f) "It was still coming. Hold it back." else "You pulled it back into yourself. Let go."); Kind.SLAB -> "FLATTENED" to (if (h.cy(h.t) > Tuning.H) "It was still falling. Hold to lift it." else "It had not landed yet. Let go sooner."); Kind.GEYSER -> "ROAD KILL" to "Pass while the road hangs above you."; Kind.CORE -> "THE CORE GOT YOU" to "Hold it down longer. Bring more fuel." } }
+    private fun why(): Pair<String, String> { val h = sim.killer!!; if (sim.dry) return "OUT OF FUEL" to (if (sim.wides > 1) "${sim.wides} times you were too far to be paid. Look for gold." else "Close calls refill it. Look for gold edges.")
+        return when (h.kind) { Kind.TOWER -> "CRUSHED" to "The tower was already too low. Hold a bit longer."; Kind.BRIDGE -> "WALL" to "It had not blown open yet. Let go sooner."; Kind.TRAIN -> "HIT BY THE TRAIN" to (if (h.cx(h.t) * h.side > 0f) "It was still coming. Hold it back." else "You pulled it back into yourself. Let go."); Kind.SLAB -> "FLATTENED" to (if (h.cy(h.t) > Tuning.H) "It was still falling. Hold to lift it." else "It had not landed yet. Let go sooner."); Kind.GEYSER -> "ROAD KILL" to "Pass while the road hangs above you."; Kind.CORE -> "THE CORE GOT YOU" to "Hold it down longer. Bring more fuel."; Kind.TEETH -> "SHUT" to "Crystals close while you hold. Let go sooner."; Kind.FAN -> "SLICED" to "A blade came round. A short hold turns it back."; Kind.AVENUE -> "BURIED" to "Hold longer before the first one. It lifts them all."; Kind.VOID -> "SWALLOWED" to "You fed it. Hold less before you get there." } }
     private fun result() {
         val u = ui.u; val a = min(1f, since * 4f); val (head, line) = why(); ui.center(head, ui.huge, ui.h * 0.90f, 1f, 0.42f, 0.16f, a, fit(head, ui.huge, ui.w - 90f * u, 0.95f)); ui.center(line, ui.mid, ui.h * 0.90f - 150f * u, 1f, 0.95f, 0.88f, a, fit(line, ui.mid, ui.w - 80f * u, 0.95f))
-        val s = num(shown.toLong()); ui.center(s, ui.title, ui.h * 0.68f, 1f, 1f, 1f, a, fit(s, ui.title, ui.w - 100f * u, 0.95f) * (1f + 0.3f * exp(-since * 8f)))
-        val y0 = ui.h * 0.68f - 215f * u; val near = wasBest - sim.score; val core = sim.hazards.lastOrNull { it.kind == Kind.CORE && !it.done }; val far = core?.let { (it.z - sim.deadZ).toInt() } ?: 9999
-        val next = if (newBest) "NEW BEST" else if (far in 1..900 && sim.killer!!.kind != Kind.CORE) "The core was $far m away" else if (near < wasBest * 0.35f) "${num(near)} short of your best" else "BEST ${num(save.best)}"
+        val s = num(shown.toLong() + more); ui.center(s, ui.title, ui.h * 0.68f, 1f, 1f, 1f, a, fit(s, ui.title, ui.w - 100f * u, 0.95f) * (1f + 0.3f * exp(-since * 8f)))
+        val y0 = ui.h * 0.68f - 215f * u; val near = wasBest - sim.score; val end = sim.end; val far = end?.let { (it.z - sim.deadZ).toInt() } ?: 9999
+        val next = if (newBest) "NEW BEST" else if (far in 1..900 && end != null && !sim.killer!!.boss) "$far m to ${ENDS[end.kind]!!.second}" else if (near < wasBest * 0.35f) "${num(near)} short of your best" else "BEST ${num(save.best)}"
         ui.center(next, if (newBest) ui.big else ui.mid, y0, 1f, 0.82f, 0.38f, a, fit(next, ui.mid, ui.w - 80f * u) * (if (newBest) 1f + 0.05f * sin(clock * 9f) else 1f))
         val bw = ui.w - 160f * u; val x = 80f * u; val y = y0 - 290f * u; val third = (bw - 40f * u) / 3
-        for ((i, q) in listOf("${sim.grazes}" to "close calls", "x${1 + sim.bestNerve}" to "best chain", "${sim.district}" to "cores").withIndex()) { val cx = x + i * (third + 20f * u); ui.panel(cx, y, third, 172f * u, 10f * u, 0.03f, 0.04f, 0.09f, 0.62f * a); ui.text(q.first, ui.big, cx, y + 146f * u, third, Align.center, 0.55f, 0.92f, 1f, a); ui.text(q.second, ui.small, cx, y + 54f * u, third, Align.center, 1f, 0.95f, 0.88f, a, 0.85f) }
+        for ((i, q) in listOf("${sim.grazes}" to "close calls", "x${1 + sim.bestNerve}" to "best chain", "${sim.district}" to "districts").withIndex()) { val cx = x + i * (third + 20f * u); ui.panel(cx, y, third, 172f * u, 10f * u, 0.03f, 0.04f, 0.09f, 0.62f * a); ui.text(q.first, ui.big, cx, y + 146f * u, third, Align.center, 0.55f, 0.92f, 1f, a); ui.text(q.second, ui.small, cx, y + 54f * u, third, Align.center, 1f, 0.95f, 0.88f, a, 0.85f) }
         val by = ui.h * 0.185f; if (ui.primary("AGAIN", x, by, bw, 210f * u, 0.5f + 0.5f * sin(clock * 3.6f)) && since > 0.25f) begin()
-        val half = (bw - 32f * u) / 2; if (ui.secondary("Menu", x, by - 172f * u, half, 132f * u)) menu(); if (ui.secondary("Guide", x + half + 32f * u, by - 172f * u, half, 132f * u)) guide(sim.killer!!.kind.ordinal)
+        val half = (bw - 32f * u) / 2; if (ui.secondary("Menu", x, by - 172f * u, half, 132f * u)) menu(); if (ui.secondary("Guide", x + half + 32f * u, by - 172f * u, half, 132f * u)) guide(PAGES.indexOf(sim.killer!!.kind))
     }
 
     private fun guideScreen() {
-        val u = ui.u; val k = Kind.values()[page]; val t = TALK[page]; ui.center(NAMES[page], ui.huge, ui.top - 10f * u, 1f, 0.50f, 0.15f, 1f, fit(NAMES[page], ui.huge, ui.w - 90f * u, 0.9f)); ui.center("${page + 1} of ${TALK.size}", ui.small, ui.top - 160f * u, 1f, 0.95f, 0.88f, 0.9f)
+        val u = ui.u; val k = PAGES[page]; val i = k?.ordinal ?: Kind.values().size; val t = TALK[i]; ui.center(NAMES[i], ui.huge, ui.top - 10f * u, 1f, 0.50f, 0.15f, 1f, fit(NAMES[i], ui.huge, ui.w - 90f * u, 0.9f)); ui.center("${page + 1} of ${PAGES.size}", ui.small, ui.top - 160f * u, 1f, 0.95f, 0.88f, 0.9f)
         val bw = ui.w - 120f * u; val x = 60f * u; val y = ui.bottom + 262f * u; ui.panel(x, y, bw, 290f * u, 16f * u, 0.03f, 0.04f, 0.09f, 0.78f); ui.para(t.first + " " + t.second, ui.mid, x + 44f * u, y + 252f * u, bw - 88f * u, 220f * u, 1f, 0.95f, 0.88f, 1f, 0.92f)
-        if (!sim.dead && !(k == Kind.CORE && sim.ride > 0f)) { val on = sim.back; val s = if (on) "HOLDING" else "LETTING GO"; ui.center(s, ui.big, y + 402f * u, if (on) 0.45f else 1f, if (on) 0.92f else 0.66f, if (on) 1f else 0.25f, 1f, 0.8f) }
+        if (!sim.dead && sim.ride <= 0f && sim.over <= 0f) { val on = sim.back; val s = if (on) "HOLDING" else "LETTING GO"; ui.center(s, ui.big, y + 402f * u, if (on) 0.45f else 1f, if (on) 0.92f else 0.66f, if (on) 1f else 0.25f, 1f, 0.8f) }
         ui.center(if (finger) "You have it" else "Hold anywhere to try it yourself", ui.small, y - 12f * u + 0f, 1f, 1f, 1f, 0.95f, 0.9f)
-        val d = 150f * u; if (ui.square(x, ui.bottom + 28f * u, d, 2, page > 0) && page > 0) guide(page - 1); if (ui.square(x + bw - d, ui.bottom + 28f * u, d, 3, page < TALK.size - 1) && page < TALK.size - 1) guide(page + 1); if (ui.secondary(if (kept != null) "Back to your run" else "Done", x + d + 30f * u, ui.bottom + 28f * u, bw - 2 * d - 60f * u, d, "Done")) leaveGuide()
+        val d = 150f * u; if (ui.square(x, ui.bottom + 28f * u, d, 2, page > 0) && page > 0) guide(page - 1); if (ui.square(x + bw - d, ui.bottom + 28f * u, d, 3, page < PAGES.size - 1) && page < PAGES.size - 1) guide(page + 1); if (ui.secondary(if (kept != null) "Back to your run" else "Done", x + d + 30f * u, ui.bottom + 28f * u, bw - 2 * d - 60f * u, d, "Done")) leaveGuide()
     }
 
     private fun settings() {
@@ -276,14 +303,23 @@ open class Unexplode(private val platform: Platform) : ApplicationAdapter() {
 
     companion object {
         private val SCALE = intArrayOf(0, 0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24, 24, 27, 27, 29, 29, 31, 31, 34, 36)
-        val NAMES = arrayOf("TOWER", "WALL", "TRAIN", "ROOF", "ROAD", "CORE")
+        val NAMES = arrayOf("TOWER", "WALL", "TRAIN", "ROOF", "ROAD", "CORE", "CRYSTALS", "TURBINE", "AVENUE", "VOID", "UNSTOPPABLE")
+        /** The guide, page by page. The page without a danger is about the overdrive. */
+        val PAGES = listOf(Kind.TOWER, Kind.BRIDGE, Kind.TRAIN, Kind.TEETH, Kind.SLAB, Kind.GEYSER, Kind.FAN, null, Kind.CORE, Kind.AVENUE, Kind.VOID)
+        /** How the end of a district is announced, and what it is called in a sentence. */
+        val ENDS = mapOf(Kind.CORE to ("THE CORE" to "the core"), Kind.FAN to ("TURBINES" to "the turbines"), Kind.AVENUE to ("THE AVENUE FALLS" to "the falling avenue"), Kind.VOID to ("THE VOID" to "the void"))
         /** What each explosion wants from you: the line of the lesson, and what the guide adds. */
         val TALK = arrayOf(
-            "Hold to lift the tower back up." to "Let go when there is just enough room. The closer you pass, the more fuel you get back.",
+            "Hold until its edges turn gold. Then let go." to "Red edges will hit you. Gold ones pass so close that they fill your fuel. Pale ones miss you and pay nothing.",
             "This wall has to blow open. Don't hold." to "Hold and it closes again. Hold for a blink just before, to squeeze through a smaller hole.",
             "Pass in front of the train or behind it." to "Hold to pull it back. If it is already past you, don't touch, or it comes back into you.",
             "Fly under the roof before it lands." to "Or let it land and fly over it. Hold to lift it up again.",
             "Pass while the road hangs above you." to "Too early and it hits you going up, too late and it hits you coming down.",
-            "Hold long. Shrink the blast and fly under it." to "Bring enough fuel: the mark on the bar shows how much. Then let go, and it all blows up behind you.")
+            "Hold long. Shrink the blast and fly under it." to "Bring enough fuel: the mark on the bar shows how much. Then let go, and it all blows up behind you.",
+            "Crystals don't obey you. They close while you hold." to "Let go and they open again. Let go late and you slip through a narrow gap, and that pays.",
+            "Pass between two blades." to "A short hold turns them back. Gold edges mean that a blade just misses you.",
+            "The whole avenue falls. One long hold, then go." to "They all run on the same clock, so one good hold before the first one lifts every one of them.",
+            "This one grows while you hold. Hold very little." to "It shrinks when you let go. Save your rewind for what would hit you on the way.",
+            "Close calls fill the gold line." to "When it is full, nothing can stop you for a few seconds. Smash through everything, and your fuel comes back.")
     }
 }

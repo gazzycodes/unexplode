@@ -1,5 +1,6 @@
 package com.uruj.unexplode.sim
 
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.acos
 import kotlin.math.atan2
@@ -15,9 +16,15 @@ import kotlin.math.sqrt
 
 /**
  * TOWER falls across the road: be early. BRIDGE blocks the road until it has blown open: be late. TRAIN flies across: before or behind it.
- * SLAB drops from the sky: under it, or over it when it has landed. GEYSER throws a piece of road up: pass while it is over you. CORE is the end of a district.
+ * SLAB drops from the sky: under it, or over it when it has landed. GEYSER throws a piece of road up: pass while it is over you.
+ * TEETH don't obey you: they close while you hold and open when you let go. FAN turns over the road: pass between two blades.
+ * A district ends with a CORE, with FANs, with an AVENUE where all the houses fall at once, or with a VOID, a core that feeds on your rewinding.
  */
-enum class Kind { TOWER, BRIDGE, TRAIN, SLAB, GEYSER, CORE }
+enum class Kind { TOWER, BRIDGE, TRAIN, SLAB, GEYSER, CORE, TEETH, FAN, AVENUE, VOID;
+    val falls get() = this == TOWER || this == AVENUE
+    /** It lives against the clock of the city. */
+    val defiant get() = this == TEETH || this == VOID
+    val ends get() = this == CORE || this == FAN || this == AVENUE || this == VOID }
 
 /** One explosion. Where all of it is depends on nothing but [t], its own time, so running [t] backwards puts it together again exactly. */
 class Hazard(val kind: Kind, val z: Float, val side: Int, val seed: Int) {
@@ -36,6 +43,19 @@ class Hazard(val kind: Kind, val z: Float, val side: Int, val seed: Int) {
     var a = 0f; var b = 0f; var c = 0f; var len = 0f; var thick = 0f
     /** What the flight plan of the street expects at the moment you pass. */
     var plan = 0f; var forced = false
+    /** The last thing of a district: when it is behind you, everything goes off. */
+    var last = false; var boss = false
+    /** Seconds since you flew right through it, or below 0. */
+    var smash = -1f
+    /** Its next own time, when the city's clock runs at [w] for [dt]. */
+    fun tick(t: Float, w: Float, dt: Float): Float = when (kind) {
+        Kind.TEETH -> (t - w * (if (w < 0f) c else b) * dt).coerceIn(0f, 1f)
+        Kind.VOID -> (t - w * (if (w < 0f) c else a) * dt).coerceIn(0f, 1.25f)
+        else -> max(0f, t + w * dt)
+    }
+    /** Teeth: how far their points are from your line. */
+    fun open(t: Float) = a * (1f - t)
+    fun turn(t: Float) = a + b * t
 
     // ------------------------------------------------ where it is
     /** How far a tower has tipped over. */
@@ -50,13 +70,15 @@ class Hazard(val kind: Kind, val z: Float, val side: Int, val seed: Int) {
         else -> 0f
     }
     fun roll(t: Float): Float = when (kind) { Kind.TRAIN -> c * (t - (at + out) / 2); Kind.SLAB, Kind.GEYSER -> c * sin(t * 1.7f); else -> 0f }
-    fun ball(t: Float): Float = 4.5f + b * t + a * t * t
+    fun ball(t: Float): Float = if (kind == Kind.VOID) 5f + 21f * t else 4.5f + b * t + a * t * t
 
     /** Free air between it and you if you were beside it at its time [t]. Below 0 it has you. */
     fun gap(t: Float): Float = when (kind) {
-        Kind.TOWER -> { val q = lean(t); Tuning.STREET * cos(q) - Tuning.H * sin(q) - Tuning.R }
+        Kind.TOWER, Kind.AVENUE -> { val q = lean(t); Tuning.STREET * cos(q) - Tuning.H * sin(q) - Tuning.R }
         Kind.BRIDGE -> hole(t) - Tuning.R
-        Kind.CORE -> Tuning.CORE_Y - Tuning.H - ball(t) - Tuning.R
+        Kind.TEETH -> open(t) - Tuning.R
+        Kind.FAN -> { val s = PI.toFloat() / 2f; var q = (turn(t) + PI.toFloat() / 2f) % s; if (q < 0f) q += s; val near = min(q, s - q); (Tuning.HUB - Tuning.H) * sin(near) - Tuning.WIDE - Tuning.R }
+        Kind.CORE, Kind.VOID -> Tuning.CORE_Y - Tuning.H - ball(t) - Tuning.R
         else -> {
             val r = roll(t); val dx = -cx(t); val dy = Tuning.H - cy(t); val x = abs(dx * cos(r) + dy * sin(r)) - len / 2; val y = abs(-dx * sin(r) + dy * cos(r)) - thick / 2
             (if (x > 0f && y > 0f) hypot(x, y) else max(x, y)) - Tuning.R

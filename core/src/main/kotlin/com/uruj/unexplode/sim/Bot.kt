@@ -16,19 +16,20 @@ class Bot(seed: Long, val habit: Habit, /** Seconds by which its eye misjudges w
     }
     private fun think(s: Sim): Boolean {
         if (s.armed != null) return s.charge < 0.25f
+        if (s.over > 0f) return false
         when (habit) {
             Habit.NEVER -> return false; Habit.ALWAYS -> return true
             Habit.MASHER -> { flip -= 4 * Tuning.DT; if (flip <= 0f) { flip = 0.08f + r.nextFloat() * 0.4f; return !on }; return on }
             else -> {}
         }
         val live = s.hazards.filter { !it.done && it.live && it.z + it.half > s.z }; if (live.isEmpty()) return false
-        if (habit == Habit.PANIC) return live.any { s.foresee(it, 9f, 9f) + err(it, s) < 1.5f }          // holds as long as anything looks as if it would hit
+        if (habit == Habit.PANIC) return live.any { s.foresee(it, 9f, 9f) + err(it, s) < 1.5f && !it.kind.defiant }          // holds as long as anything looks as if it would hit
         val aim = if (habit == Habit.SAFE) 8f else if (habit == Habit.DARING) 1.6f else if (s.fuel > 0.7f) 3.2f else 2.4f
-        val seen = live.take(3); var best = -1e9f; var act = false
+        val seen = live.take(4); var best = -1e9f; var act = false
         for (from in STARTS) for (len in LENGTHS) {
             if (len == 0f && from > 0f) continue; if (len * s.burn > s.fuel + 0.03f) continue
             var v = -len * (if (habit == Habit.SAFE) 0.2f else 1.6f) - from * 0.02f
-            for (h in seen) { val g = s.foresee(h, from, from + len) + err(h, s); v += if (g < 0.35f) -100f + g else if (h.kind == Kind.CORE) 0f else if (g < aim) -(aim - g) * 0.7f else if (habit == Habit.SAFE) 0f else -minOf(g - aim, 6f) * 0.55f }
+            for (h in seen) { val g = s.foresee(h, from, from + len) + err(h, s); v += if (g < 0.35f) -100f + g else if (h.kind == Kind.CORE || h.kind == Kind.VOID) 0f else if (g < aim) -(aim - g) * 0.7f else if (habit == Habit.SAFE) 0f else -minOf(g - aim, 6f) * 0.55f }
             if (v > best) { best = v; act = from == 0f && len > 0f }
         }
         return act

@@ -1,6 +1,6 @@
-in vec3 v_p, v_n, v_l, v_ln; flat in vec4 v_m; in vec3 v_c; out vec4 o;
+in vec3 v_p, v_n, v_l, v_ln; flat in vec4 v_m; in vec3 v_c, v_a; out vec4 o;
 #include light
-uniform sampler2D u_noise; uniform vec3 u_eye; uniform vec4 u_box; uniform float u_live, u_hit, u_flip;      // the outside of the whole thing: middle x, y, half x, half z; how alarmed it is
+uniform sampler2D u_noise; uniform vec3 u_eye; uniform vec4 u_box; uniform vec3 u_edge; uniform float u_live, u_flip;      // the outside of the whole thing: middle x, y, half x, half z; how alarmed it is
 vec3 m0(vec3 p) { vec3 a = dFdx(p), b = dFdy(p); return normalize(cross(a, b)); }
 // 0 bare concrete, 1 front with windows, 2 glass, 3 light strip, 4 burning, 5 train, 6 road, 7 dark metal
 void main() {
@@ -20,9 +20,12 @@ void main() {
         base = mix(base, vec3(0.02, 0.025, 0.035), win); gloss = mix(0.04, 0.55, win); vec2 in_ = (fract(g) - 0.5) / pane; float room = 0.55 + 0.45 * smoothstep(1.1, -0.6, in_.y) ; glow += warm * win * on * room * (0.30 + 0.75 * fract(h * 17.0)) * mix(0.34, 1.0, fade);
     } else if (m < 0.5) { base *= 0.62 + 0.75 * textureLod(u_noise, uv * 0.05 + v_m.z, 0.0).r; }
     else if (m > 1.5 && m < 2.5) { base = vec3(0.02, 0.05, 0.07); gloss = 0.9; }
-    else if (m > 2.5 && m < 3.5) { vec3 lc = mix(mix(vec3(1.0, 0.24, 0.05), vec3(1.0, 0.04, 0.02), u_hit), vec3(0.15, 0.85, 1.0), u_back); glow += mix(u_neon, lc * 1.6, u_live) * (1.2 + v_m.w * 2.0); }
+    else if (m > 2.5 && m < 3.5) { glow += mix(u_neon, u_edge * 1.6, u_live) * (1.2 + v_m.w * 2.0); }
     else if (m > 4.5 && m < 5.5) { vec2 g = vec2(v_c.x * 0.42, v_c.y); float win = max(step(abs(v_c.y - 1.45), 0.62), step(abs(v_c.y + 0.75), 0.62)) * step(abs(fract(g.x) - 0.5), 0.40) * step(0.5, abs(v_ln.z)); base = mix(vec3(0.62, 0.64, 0.68), vec3(0.95, 0.25, 0.10), step(abs(v_c.y - 0.38), 0.22)); base *= 0.5; glow += win * vec3(1.0, 0.86, 0.6) * 1.9; gloss = 0.35; }
     else if (m > 5.5 && m < 6.5) { base = vec3(0.05, 0.05, 0.058); glow += vec3(1.0, 0.85, 0.5) * 0.8 * step(abs(v_l.x), 0.22) * step(0.5, v_ln.y); }
+    else if (m > 7.5) {          // black glass that doesn't belong here, lit along its edges
+        vec3 e = abs(v_a); float k = abs(v_ln.x) > 0.5 ? max(e.y, e.z) : abs(v_ln.y) > 0.5 ? e.z : e.y; vec4 n4 = textureLod(u_noise, v_c.xy * 0.045 + v_m.z * 5.0, 0.0); base = vec3(0.016, 0.008, 0.030); gloss = 0.85;
+        glow += u_edge * smoothstep(0.70, 1.0, k) * 1.5 + fire(0.55 * smoothstep(0.55, 0.85, n4.g + 0.12 * n4.a)) * 0.9 + u_edge * 0.7 * smoothstep(0.5, 1.0, v_a.x * -sign(v_l.x)); }
     else if (m > 6.5) { base = vec3(0.035, 0.035, 0.045); gloss = 0.3; }
     float up = n.y * 0.5 + 0.5; vec3 amb = mix(u_amb * 0.55, u_top * 0.55 + u_amb * 0.7, up); float sun = max(dot(n, SUN), 0.0); vec3 c = base * (amb + u_sun * sun * 1.5); c += u_sun * f * max(dot(d, SUN), 0.0) * 0.035;
     c += sky(vec3(r.x, abs(r.y), r.z)) * gloss * (0.16 + 0.84 * f);
@@ -33,6 +36,6 @@ void main() {
     // where it was torn it glows in its cracks, and cools as it flies
     float hot = v_m.y + (m > 3.5 && m < 4.5 ? 0.8 : 0.0); vec4 crack = hot > 0.01 ? textureLod(u_noise, uv * 0.075 + v_m.z * 7.0, 0.0) : vec4(0.0); if (hot > 0.01) { float k = smoothstep(0.62, 0.95, crack.g * 0.75 + crack.a * 0.35 + 0.10 * hot); glow += fire(min(hot, 1.4) * (k * 1.5 + 0.05)); c *= 1.0 - 0.5 * min(hot, 1.0); }
     // the edge that will come down on you wears a line of light
-    if (u_live > 0.0 && outside) { float ex = abs(abs(v_l.x - u_box.x) - u_box.z), ez = abs(abs(v_l.z) - u_box.w); float line = abs(v_ln.x) > 0.5 ? smoothstep(0.75, 0.45, ez) : smoothstep(0.75, 0.45, ex); vec3 lc = mix(mix(vec3(1.0, 0.24, 0.05), vec3(1.0, 0.04, 0.02), u_hit), vec3(0.15, 0.85, 1.0), u_back); glow += lc * line * u_live * 3.2; }
+    if (u_live > 0.0 && outside) { float ex = abs(abs(v_l.x - u_box.x) - u_box.z), ez = abs(abs(v_l.z) - u_box.w); float line = abs(v_ln.x) > 0.5 ? smoothstep(0.75, 0.45, ez) : smoothstep(0.75, 0.45, ex); glow += u_edge * line * u_live * 3.2; }
     c += glow; o = vec4(veil(c, v_p - vec3(0.0, u_eye.y, 0.0)), 1.0);
 }

@@ -52,7 +52,18 @@ class Ui : Disposable {
         g.dispose()
     }
 
-    fun begin() { n = 0; used = 0; lastHits = ArrayList(hits); hits.clear() }
+    /** For tests: where every word and every part of the screen is, to see whether any two get into each other's way. */
+    class Box(val name: String, val x: Float, val y: Float, val w: Float, val h: Float, val word: Boolean) { fun hits(o: Box, by: Float) = min(x + w, o.x + o.w) - kotlin.math.max(x, o.x) > by && min(y + h, o.y + o.h) - kotlin.math.max(y, o.y) > by; fun holds(o: Box, by: Float) = o.x >= x - by && o.y >= y - by && o.x + o.w <= x + w + by && o.y + o.h <= y + h + by }
+    var audit = false; val boxes = ArrayList<Box>()
+    fun part(name: String, x: Float, y: Float, w: Float, h: Float) { if (audit) boxes += Box(name, x, y, w, h, false) }
+    fun clashes(hole: Box?): List<String> {
+        val all = boxes + hits.map { Box("[" + it.name + "]", it.x + 8f * u, it.y + 8f * u, it.w - 16f * u, it.h - 16f * u, false) }; val out = ArrayList<String>(); val by = 3f * u
+        for (i in all.indices) { val a = all[i]; if (hole != null && a.hits(hole, 0f)) out += "${a.name} under the camera"; if (a.word && (a.x < 0f || a.x + a.w > w + 1f || a.y < 0f || a.y + a.h > h)) out += "${a.name} leaves the screen"
+            for (j in i + 1 until all.size) { val b = all[j]; if (!a.hits(b, by) || !a.word && !b.word) continue; if (a.word && !b.word && b.holds(a, by) || b.word && !a.word && a.holds(b, by)) continue; out += "${a.name} on ${b.name}" } }
+        return out
+    }
+
+    fun begin() { n = 0; boxes.clear(); used = 0; lastHits = ArrayList(hits); hits.clear() }
 
     /** True if a finger landing here belongs to a button and not to the game. */
     /** The button under a finger, if there is one. */
@@ -167,6 +178,7 @@ class Ui : Disposable {
             batch.begin()
             for (i in 0 until used) {
                 val l = labels[i]
+                if (audit && l.text.length > 1) { l.font.data.setScale(l.scale); layout.setText(l.font, l.text, Color.WHITE, l.width, l.align, l.wrap); val tw = layout.width; val th = if (l.wrap) layout.height else l.font.capHeight; val bx = if (l.align and Align.left != 0) l.x else if (l.align and Align.right != 0) l.x + l.width - tw else l.x + (l.width - tw) / 2; boxes += Box(l.text, bx, l.y - th, tw, th, true) }
                 l.font.data.setScale(l.scale)
                 l.font.color = l.c
                 val lift = l.font.capHeight * 0f

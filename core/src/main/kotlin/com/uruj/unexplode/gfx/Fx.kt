@@ -26,6 +26,8 @@ class Fx {
     /** 1 in the guide: the camera looks lower, so the craft flies above the words. */
     var raise = 0f
     var glow = 0f; private set          // light of a close call on the ship
+    /** 1 while nothing can stop you; and how full that is before it goes off. */
+    var over = 0f; private set; var full = 0f; private set; private var race = 0f
     val top = FloatArray(3); val lowC = FloatArray(3); val sun = FloatArray(3); val amb = FloatArray(3); val neon = FloatArray(3); private var hour = 0f
     class Wave { var x = 0f; var y = 0f; var z = 0f; var r = 0f; var k = 0f; var grow = 0f }
     val shocks = Array(3) { Wave() }; private var shockAt = 0
@@ -37,7 +39,7 @@ class Fx {
     var wreckT = -1f; var wreckZ = 0f; private set
     var coreT = -1f; private set; var coreZ = 0f; private set          // the core that went off behind you
 
-    fun reset(s: Sim) { shake = 0f; flash = 0f; scenes.clear(); sceneZ = 40f; trailN = 0; ship = 1f; grey = 0f; coreT = -1f; back = 0f; sweep = 2f; shocks.forEach { it.k = 0f }; hour = s.district.toFloat(); wreckT = -1f; colours(hour); low = 0f; glow = 0f }
+    fun reset(s: Sim) { shake = 0f; flash = 0f; scenes.clear(); sceneZ = 40f; trailN = 0; ship = 1f; grey = 0f; coreT = -1f; back = 0f; sweep = 2f; shocks.forEach { it.k = 0f }; hour = s.district.toFloat(); wreckT = -1f; colours(hour); low = 0f; glow = 0f; over = 0f; full = 0f; race = 0f }
 
     private fun colours(h: Float) {
         val i = h.toInt(); val f = h - i; val a = HOURS[i % HOURS.size]; val b = HOURS[(i + 1) % HOURS.size]; val k = f * f * (3 - 2 * f)
@@ -48,7 +50,7 @@ class Fx {
 
     fun on(e: Event, s: Sim) {
         when (e.type) {
-            Ev.BLOW -> { val h = e.h!!; shake = max(shake, 0.55f); if (h.kind != Kind.CORE) light(0.10f, 0xFF7A30); shock(if (h.kind == Kind.BRIDGE) 0f else h.side * 10f, Tuning.H, h.z, 0.55f, 0.55f) }
+            Ev.BLOW -> { val h = e.h!!; shake = max(shake, 0.55f); if (h.kind == Kind.TEETH) light(0.08f, 0xA040FF) else if (h.kind != Kind.CORE) light(0.10f, 0xFF7A30); shock(if (h.kind == Kind.BRIDGE || h.kind == Kind.TEETH || h.kind == Kind.FAN) 0f else h.side * 10f, Tuning.H, h.z, 0.55f, 0.55f) }
             Ev.HOLD -> { sweep = 0f; kick = -1f }
             Ev.LET -> { shake = max(shake, 0.35f + min(0.6f, e.k)); kick = 1f; light(0.06f + 0.10f * min(1f, e.k), 0xFFA050) }
             Ev.GRAZE -> { val t = e.h!!.grade; shake = max(shake, if (t == 0) 1.1f else if (t == 1) 0.7f else 0.3f); if (t < 2) { light(if (t == 0) 0.32f else 0.14f, 0xC8F4FF); shock(0f, shipY, s.z + 2f, if (t == 0) 1.2f else 0.7f, 1.7f) }; glow = if (t == 0) 1.6f else 1f }
@@ -56,6 +58,9 @@ class Fx {
             Ev.BOOM -> { shake = 2.6f; light(1.3f, 0xFFE2B0); coreT = 0f; coreZ = e.h!!.z; for (i in 0..2) shock(0f, shipY + 8f * i, s.z + 4f + 20f * i, 1.1f, 0.9f + 0.3f * i)
                 // the whole street goes with it, front after front, just ahead of you
                 for (i in 0 until 16) scenes += Scene(r.nextInt() or 63, s.z + 45f + i * 15f + r.nextFloat() * 6f, if (i % 2 == 0) 1 else -1, 9f + r.nextFloat() * 22f, 62f); sceneZ = max(sceneZ, s.z + 290f) }
+            Ev.OVER -> { shake = 2.0f; light(0.55f, 0xFFC860); for (i in 0..2) shock(0f, shipY, s.z + 2f + 14f * i, 1.2f, 0.9f + 0.5f * i); kick = 1f; race = 0f }
+            Ev.SMASH -> { shake = max(shake, 1.35f); light(0.20f, 0xFFB050); shock(0f, shipY, s.z + 4f, 1.1f, 1.9f); glow = 1.2f }
+            Ev.CALM -> { shake = 1.6f; light(0.30f, 0xFFE0B0); shock(0f, shipY, s.z + 10f, 1.4f, 1.3f) }
             else -> {}
         }
     }
@@ -65,8 +70,13 @@ class Fx {
         back += ((if (s.back) 1f else 0f) - back) * (1f - exp(-real * (if (s.back) 36f else 22f))); if (s.back) sweep += real * 4.2f else sweep = max(sweep, 2f)
         for (q in shocks) if (q.k > 0f) { q.r += q.grow * real; q.k -= real * 1.9f; if (q.k < 0f) q.k = 0f }
         low += ((if (s.fuel < 0.22f && !s.dead) 0.45f + 0.35f * sin(time * 9f) else 0f) - low) * (1f - exp(-real * 9f))
-        grey += ((if (s.dead) 0.55f else 0f) - grey) * (1f - d); fringe = 0.004f + 0.022f * back + 0.02f * flash + 0.03f * min(1f, s.ride)
-        val to = s.district.toFloat() - min(1f, s.ride / 2.4f); if (hour < to) hour = min(to, hour + real * 0.6f); colours(max(0f, hour))
+        grey += ((if (s.dead) 0.55f else 0f) - grey) * (1f - d); over += ((if (s.over > 0f) 1f else 0f) - over) * (1f - exp(-real * 9f)); full += ((if (s.drive >= 1f && !s.dead) 1f else 0f) - full) * (1f - exp(-real * 5f)); fringe = 0.004f + 0.022f * back + 0.02f * flash + 0.03f * max(over, min(1f, s.ride))
+        val to = s.district.toFloat() - min(1f, s.ride / 2.4f); if (hour < to) hour = min(to, hour + real * 0.6f)
+        // while nothing can stop you, the day races past
+        race = if (s.over > 0f) race + real * 1.25f else if (race > 0.01f) { val home = kotlin.math.ceil(race / HOURS.size) * HOURS.size; race += real * 5f; if (race >= home) 0f else race } else 0f
+        colours(max(0f, hour + race))
+        // running back, the sun and the signs go cold by themselves: the colours that warn you must not drown in theirs
+        if (back > 0.01f) { val l = sun[0] * 0.3f + sun[1] * 0.55f + sun[2] * 0.15f; val k = 0.85f * back; sun[0] += (l * 0.8f - sun[0]) * k; sun[1] += (l - sun[1]) * k; sun[2] += (l * 1.25f - sun[2]) * k; val n0 = neon[0]; neon[0] += (neon[2] - neon[0]) * k; neon[2] += (max(n0, 0.4f) - neon[2]) * k }
         if (coreT >= 0f) { coreT += dt * s.w.coerceAtLeast(0f); if (coreT > 3f) coreT = -1f }
         // the street blows up on its own as well
         while (sceneZ < s.z + 230f) { sceneZ += 13f + r.nextFloat() * 22f; scenes += Scene(r.nextInt(), sceneZ, if (r.nextBoolean()) 1 else -1, 18f + r.nextFloat() * 30f) }
@@ -84,7 +94,7 @@ class Fx {
 
     fun camera(s: Sim, real: Float) {
         val q = if (shakeOn) shake * shake * 0.42f else 0f; val a = time * 47f
-        val fast = min(1f, s.ride); val f = 76f + 9f * back + 16f * fast + 5f * (s.v - Tuning.V0) / 40f - 2f * kick; fov += (f - fov) * (1f - exp(-real * 7f))
+        val fast = max(min(1f, s.ride), over); val f = 76f + 9f * back + 16f * fast + 5f * min(1.4f, (s.v - Tuning.V0) / 40f) - 2f * kick; fov += (f - fov) * (1f - exp(-real * 7f))
         ex = shipX * 0.35f + q * sin(a) ; ey = Tuning.H + 4.6f + q * sin(a * 1.31f + 1f) - 0.8f * fast; ez = -(13.5f - 2.2f * back + 3.5f * fast); tx = shipX * 0.15f + q * 0.8f * sin(a * 0.83f + 2f); ty = Tuning.H + 5.4f + q * 0.8f * sin(a * 1.13f)
         ty -= 8.5f * raise
         roll = -shipX * 1.6f + q * 2.2f * sin(a * 0.71f)

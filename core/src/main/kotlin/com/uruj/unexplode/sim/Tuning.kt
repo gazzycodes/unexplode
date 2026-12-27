@@ -1,5 +1,9 @@
 package com.uruj.unexplode.sim
 
+import kotlin.math.exp
+import kotlin.math.max
+import kotlin.math.min
+
 /** Every number that decides how the game feels. Metres, seconds, radians. */
 object Tuning {
     const val DT = 1f / 120f
@@ -11,16 +15,35 @@ object Tuning {
     const val BACK = 1.15f; const val TURN = 0.045f
     /** Fuel per second of rewinding. */
     const val BURN = 0.42f
-    /** How near counts, in metres of free air, and what it gives back. */
-    const val INSANE = 1.4f; const val CLOSE = 3.4f; const val NEAR = 6.2f
+    /** What a close call gives back: insane, close, near. */
     val REFILL = floatArrayOf(0.44f, 0.27f, 0.11f)
     val PAY = intArrayOf(60, 25, 10)
+    /** What a close call adds to the overdrive, how long that lasts, and how fast you are in it. */
+    val CHARGE = floatArrayOf(0.22f, 0.13f, 0.03f)
+    const val OVER = 4.0f; const val OVER_PACE = 1.55f; const val SMASH = 45
     const val MOST_NERVE = 20
     /** Falling things fall slowly: they are as big as houses. */
     const val G = 14f
-    /** Flying speed in the first district, what each new one adds, and the most. */
-    const val V0 = 46f; const val VUP = 5f; const val VMAX = 86f
-    /** Fuel a full core asks for, roughly. The gauge shows a mark there. */
-    const val CORE_NEED = 0.60f
+    /** Flying speed at the start, and what each level adds. */
+    const val V0 = 46f; const val VUP = 5f
     const val CORE_Y = 36f
+    /** A turbine hangs over the road: its hub, how far its blades reach, half their width. */
+    const val HUB = 20.5f; const val BLADE = 13.6f; const val WIDE = 0.9f
+
+    // ------------------------------------------------ how hard it is at level L. Nothing here ever stops climbing, it only climbs more slowly
+    private fun up(l: Float, from: Float, over: Float) = 1f - exp(-max(0f, l - from) / over)
+    fun speed(l: Float) = V0 + VUP * min(8f, l) + 28f * up(l, 8f, 8f)
+    /** Seconds between two things: the least and the most. */
+    fun gapA(l: Float) = (1.55f - 0.80f * min(1f, l / 4f)) * (1f - 0.55f * up(l, 4f, 10f))
+    fun gapB(l: Float) = (2.05f - 1.00f * min(1f, l / 4f)) * (1f - 0.55f * up(l, 4f, 10f))
+    /** Metres of air on the way through that every street has. */
+    fun air(l: Float) = (2.4f - 0.7f * min(1f, l / 4f)) * (1f - 0.45f * up(l, 4f, 12f))
+    /** Seconds you get to see it coming. */
+    fun lead(l: Float) = 2.35f - 0.40f * min(1f, l / 4f) - 0.45f * up(l, 4f, 10f)
+    fun burn(l: Float) = BURN * (1f + 0.65f * up(l, 0f, 9f))
+    fun refill(l: Float) = 1.08f - 0.50f * up(l, 0f, 11f)
+    /** How much time slows when something is about to touch you: 1 is not at all. */
+    fun calm(l: Float) = 0.42f + 0.38f * up(l, 2f, 10f)
+    /** What counts as near gets stricter: 0 insane, 1 close, 2 near. */
+    fun near(tier: Int, l: Float): Float { val k = up(l, 0f, 5f); return when (tier) { 0 -> 1.7f - 0.5f * k; 1 -> 4.2f - 1.2f * k; else -> 7.6f - 2.0f * k } }
 }

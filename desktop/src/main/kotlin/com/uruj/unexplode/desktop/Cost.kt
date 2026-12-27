@@ -12,7 +12,7 @@ object Cost {
         Lwjgl3Application(object : Unexplode(DesktopPlatform(false)) {
             override fun render() {
                 val pass = LinkedHashMap<String, Double>(); var at = 0L; val ms = ArrayList<Double>(); val think = ArrayList<Double>(); var blocks = 0
-                renderer.resize(a[1].toInt(), a[2].toInt(), a[3].toFloat()); renderer.step = 1 / 60f; save.known = 63; save.told = 31
+                renderer.resize(a[1].toInt(), a[2].toInt(), a[3].toFloat()); renderer.step = 1 / 60f; save.known = 1023; save.told = 127
                 for (seed in 1L..3L) {
                     begin(seed * 77); useBot(Bot(seed, Bot.Habit.CHOOSER, 0.02f, 0.05f)); var n = 0
                     renderer.mark = { k -> Gdx.gl.glFinish(); val t = System.nanoTime(); pass.merge(k, (t - at) / 1e6, Double::plus); at = t }

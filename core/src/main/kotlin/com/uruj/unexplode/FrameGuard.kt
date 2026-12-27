@@ -22,6 +22,9 @@ class FrameGuard(
     var scale = start.coerceIn(FLOOR, best); private set
     var capped = false; private set
     var fps = 0f; private set
+    /** True when it runs neither at the full speed of a 120 screen nor far below it: then 90 even pictures look smoother than 100 uneven ones. */
+    var uneven = false; private set
+    private var between = 0; private var windows = 0
     /** Slowest frame of the last second, in milliseconds. */
     var worst = 0f; private set
     /** The longest average frame of the last minute or so, as it would be at sharpness 1, and how much play it rests on. */
@@ -65,12 +68,13 @@ class FrameGuard(
         sum += real; n++
         if (real > target * 1.45f) late++
         if (n < WINDOW) return false
-        val lean = hz > 75f
+        val lean = hz > 100f
         val avg = sum / n; val bad = avg > target * (if (lean) 1.36f else 1.16f) && late > n / 6
         val span = sum; val share = late.toFloat() / n
         sum = 0f; n = 0; late = 0
         crowd = maxOf(crowd * kotlin.math.exp(-span / 60f), avg / part(scale)); watched += span
 
+        if (hz > 110f) { windows++; if (avg > 1f / 113f && avg < 1f / 80f) between++; if (windows >= 12) { if (between >= 8) uneven = true; windows = 0; between = 0 } }
         if (bad) {
             good = 0f; held = 0f; heavy++; load += avg
             val patience = if (avg > target * 1.7f) 2 else 3
@@ -87,7 +91,7 @@ class FrameGuard(
                 val to = (scale - (if (avg > target * 1.75f) STEP * 2 else STEP)).coerceAtLeast(FLOOR)
                 scale = to; drops++; settle(30); return true
             }
-            if (!capped && refresh > 75f) { drops = 0; capped = true; cappedFor = 0f; capFails++; scale = design; settle(80); return true }
+            if (!capped && refresh > 80f) { drops = 0; capped = true; cappedFor = 0f; capFails++; scale = design; settle(80); return true }
             return false
         }
         heavy = 0; load = 0f

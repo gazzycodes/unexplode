@@ -75,9 +75,9 @@ class MainActivity : AndroidApplication(), Platform {
         private fun bot(seed: Long) = Bot(seed, Bot.Habit.CHOOSER, 0.02f, 0.05f)
         private val script = sequence {
             yieldAll(wait("title", 5f)); press("settings"); yieldAll(wait("settings", 3f)); if (mode != Mode.SETTINGS) log("WRONG SCREEN settings"); press("DONE"); yieldAll(wait("menu", 1f)); press("Guide")
-            for (k in 0..5) { yieldAll(wait("guide_$k", 5f)); if (k < 5) press("next") }; press("Done"); yieldAll(wait("back", 1f)); if (mode != Mode.TITLE) log("WRONG SCREEN title")
-            press("PLAY"); yieldAll(until(20f) { sim.lessonSlow < 0.05f }); yieldAll(wait("lesson", 2f)); if (mode != Mode.PLAY) log("WRONG SCREEN play"); press("pause"); yieldAll(wait("paused", 3f)); if (mode != Mode.PAUSE) log("WRONG SCREEN pause"); press("Main"); save.known = 63; save.told = 31
-            for (k in 1..3) { begin(40L + k); useBot(bot(40L + k)); for (n in 1..4) yieldAll(wait("run_${k}_$n", 4f)); yieldAll(until(60f) { sim.ride > 0f || sim.dead }); yieldAll(wait("boom_$k", 2f)); yieldAll(wait("next_$k", 5f)); useBot(null); yieldAll(until(60f) { mode == Mode.RESULT }); yieldAll(wait("result_$k", 4f)); if (mode != Mode.RESULT) log("WRONG SCREEN result") }
+            for (k in PAGES.indices) { yieldAll(wait("guide_$k", 3f)); if (k < PAGES.size - 1) press("next") }; press("Done"); yieldAll(wait("back", 1f)); if (mode != Mode.TITLE) log("WRONG SCREEN title")
+            press("PLAY"); yieldAll(until(20f) { sim.lessonSlow < 0.05f }); yieldAll(wait("lesson", 2f)); if (mode != Mode.PLAY) log("WRONG SCREEN play"); press("pause"); yieldAll(wait("paused", 3f)); if (mode != Mode.PAUSE) log("WRONG SCREEN pause"); press("Main"); save.known = 1023; save.told = 127
+            for (k in 1..3) { begin(40L + k, 1.5f * k); useBot(bot(40L + k)); for (n in 1..4) yieldAll(wait("run_${k}_$n", 4f)); yieldAll(until(60f) { sim.ride > 0f || sim.dead }); yieldAll(wait("boom_$k", 2f)); yieldAll(wait("next_$k", 5f)); useBot(null); yieldAll(until(60f) { mode == Mode.RESULT }); yieldAll(wait("result_$k", 4f)); if (mode != Mode.RESULT) log("WRONG SCREEN result") }
             press("AGAIN"); yieldAll(wait("again", 2f)); if (mode != Mode.PLAY) log("WRONG SCREEN again"); useBot(null); yieldAll(until(60f) { mode == Mode.RESULT }); press("Menu"); yieldAll(wait("title_best", 3f)); if (mode != Mode.TITLE) log("WRONG SCREEN menu")
             log("all done"); while (true) { if (mode == Mode.TITLE || mode == Mode.RESULT) { yieldAll(wait("again", 2f)); begin(); useBot(bot(System.nanoTime())) }; yield(Unit) }
         }.iterator()
@@ -117,6 +117,10 @@ class MainActivity : AndroidApplication(), Platform {
     }
 
     override val refresh get() = hz
+    private fun speeds(): List<Float> = try { val d = (if (Build.VERSION.SDK_INT >= 30) display else @Suppress("DEPRECATION") windowManager.defaultDisplay); val now = d?.mode; d?.supportedModes?.filter { it.physicalWidth == now?.physicalWidth && it.physicalHeight == now.physicalHeight }?.map { it.refreshRate }?.sorted()?.distinct() ?: emptyList() } catch (_: Exception) { emptyList() }
+    private val rates by lazy { speeds() }
+    override val paces get() = rates.joinToString("/") { "%.0f".format(java.util.Locale.US, it) }
+    override fun has(fps: Int) = rates.any { it > fps - 3f && it < fps + 6f }
     override fun step(s: String) = if (s.isEmpty()) { Crash.opened(this); Log.i("Unexplode", "GW open and drawing"); Unit } else Crash.step(this, s)
     override val versionName: String get() = BuildConfig.VERSION_NAME
     override fun graphicsId() = if (pretend != 0L) pretend else try { EGL14.eglGetCurrentContext().nativeHandle } catch (_: Throwable) { 0L }

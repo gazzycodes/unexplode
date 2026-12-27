@@ -1,6 +1,6 @@
 // Where every piece is at time t. Nothing is stored between frames, so time can run either way.
 in vec4 i_home, i_size, i_vel, i_more;     // home + when it comes loose; half sizes + material; speed + spin; how it moves, heat, seed, extra
-uniform float u_t, u_kind, u_side, u_at, u_rel, u_flip; uniform vec4 u_p; uniform float u_thick; uniform vec2 u_bend;
+uniform float u_t, u_kind, u_side, u_at, u_rel, u_flip; uniform vec4 u_p; uniform float u_thick, u_smash; uniform vec2 u_bend;
 vec2 spin2(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(v.x * c - v.y * s, v.x * s + v.y * c); }
 vec3 around(vec3 v, vec3 a, float r) { float c = cos(r), s = sin(r); return v * c + cross(a, v) * s + a * dot(a, v) * (1.0 - c); }
 float lean(float t) { if (t <= 0.0) return 0.0; float k = 1.6 / u_at; return min(REST, CRIT * (cosh(k * min(t, u_at * 2.2)) - 1.0) / 1.577464); }
@@ -12,6 +12,8 @@ void pose(float t, out vec2 c, out float a) {
     else if (u_kind < 1.5) {}
     else if (u_kind < 2.5) { c = vec2(u_side * (u_p.x - u_p.y * t), FLY + 0.4); a = u_p.z * (t - (u_p.x / u_p.y)); }
     else if (u_kind < 3.5) { c = vec2(0.0, max(u_thick * 0.5 + 0.4, u_p.x - 0.5 * G * t * t)); a = u_p.z * sin(t * 1.7); }
+    else if (u_kind > 5.5 && u_kind < 6.5) { c = vec2(sign(i_home.x) * u_p.x * (1.0 - t), 0.0); }
+    else if (u_kind > 6.5 && u_kind < 7.5) { c = vec2(0.0, HUB); a = u_p.x + u_p.y * t; }
     else if (u_kind < 4.5) { c = vec2(0.0, max(-u_thick, -u_thick + u_p.y * t - 0.5 * G * t * t)); a = u_p.z * sin(t * 1.7); }
 }
 void fall(inout vec3 p, vec3 v, float d, float s, out float air) {
@@ -30,6 +32,11 @@ void place(float t, out vec3 p, out float a, out float w, out float loose) {
         a = 0.0; float r = ballR(t); vec3 dir = i_home.xyz; p = vec3(0.0, 36.0, 0.0) + dir * (r * i_vel.x + i_vel.y); p.y = max(p.y, i_size.y); loose = t; w = i_vel.w * t; }
 }
 vec3 axis() { float s = i_more.z * 6.2831853; return normalize(vec3(sin(s * 7.0), cos(s * 5.0), sin(s * 3.0 + 1.0))); }
+// you flew right through it: all of it leaves along with you, away from your line
+void blow(inout vec3 p, inout float w) {
+    vec3 d = p - vec3(0.0, FLY - 1.0, 0.0); d.z *= 0.3; d = normalize(d + axis() * 1.6); float k = (1.0 - exp(-1.9 * u_smash)) / 1.9; float s = fract(i_more.z * 7.31);
+    p += d * (26.0 + 46.0 * s) * k; p.z += (30.0 + 60.0 * fract(i_more.z * 13.7)) * k; p.y -= 5.0 * u_smash * u_smash; w += (i_more.z - 0.5) * 16.0 * k;
+}
 vec3 world(vec3 p) { p.y *= u_flip; vec3 g = vec3(p.x, p.y, -(u_rel + p.z)); float d = max(-g.z, 0.0); g.xy += u_bend * d * d; return g; }
 // what is already behind you gets out of the way of your eyes
 float gone(vec3 p) { return smoothstep(-7.0, -1.0, u_rel + p.z); }

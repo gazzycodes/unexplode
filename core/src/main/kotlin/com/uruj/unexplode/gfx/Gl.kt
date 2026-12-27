@@ -29,7 +29,7 @@ object Gl {
     fun shader(vert: String, frag: String, define: String = ""): ShaderProgram {
         // Drivers may drop an input they find unused. By default libGDX then throws when we set it, so a harmless difference becomes a crash.
         ShaderProgram.pedantic = false
-        val h = head() + (if (define.isEmpty()) "" else "#define $define\n") + "#define NOISE ${Noise.N}.0\n#define CRIT ${com.uruj.unexplode.sim.Hazard.CRIT}\n#define REST ${com.uruj.unexplode.sim.Hazard.REST}\n#define STREET ${com.uruj.unexplode.sim.Tuning.STREET}\n#define FLY ${com.uruj.unexplode.sim.Tuning.H}\n#define G ${com.uruj.unexplode.sim.Tuning.G}\n"
+        val h = head() + (if (define.isEmpty()) "" else "#define $define\n") + "#define NOISE ${Noise.N}.0\n#define CRIT ${com.uruj.unexplode.sim.Hazard.CRIT}\n#define REST ${com.uruj.unexplode.sim.Hazard.REST}\n#define STREET ${com.uruj.unexplode.sim.Tuning.STREET}\n#define FLY ${com.uruj.unexplode.sim.Tuning.H}\n#define HUB ${com.uruj.unexplode.sim.Tuning.HUB}\n#define G ${com.uruj.unexplode.sim.Tuning.G}\n"
         fun read(n: String) = INC.replace(Gdx.files.internal("shaders/$n").readString()) { Gdx.files.internal("shaders/${it.groupValues[1]}.glsl").readString() }
         val p = ShaderProgram(h + read("$vert.vert"), h + read("$frag.frag"))
         if (!p.isCompiled) throw IllegalStateException("shader $vert/$frag: ${p.log}")

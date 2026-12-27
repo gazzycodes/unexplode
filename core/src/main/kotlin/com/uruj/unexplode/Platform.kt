@@ -20,6 +20,9 @@ interface Platform {
     fun stayLit(on: Boolean) {}
     /** 0 asks for the fastest the screen can do. */
     fun wantFps(fps: Int)
+    /** The speeds this screen has, and whether it can run at about [fps]. */
+    val paces: String get() = ""
+    fun has(fps: Int) = false
     val versionName: String
     /** The kind of phone and its system, for the test report. No names, no numbers that point to anyone. */
     val device: String get() = "computer"
