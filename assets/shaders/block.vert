@@ -7,6 +7,9 @@ void main() {
     vec3 q = a_pos * i_size.xyz * mix(vec3(1.0), cut, step(i_home.w, 900.0)); vec3 n = a_nor; vec3 l = i_home.xyz + q;
     if (w != 0.0) { vec3 x = axis(); q = around(q, x, w); n = around(n, x, w); }
     q.xy = spin2(q.xy, a); n.xy = spin2(n.xy, a);
-    if (u_kind < 8.0) q *= gone(p); vec3 g = world(p + q); v_p = g; v_n = vec3(n.x, n.y * u_flip, -n.z); v_l = l; v_ln = a_nor; v_m = vec4(floor(i_size.w), i_more.y * exp(-loose * 1.1) * step(0.001, loose), i_more.z, i_more.w); v_c = a_pos * i_size.xyz;
+    if (u_kind < 8.0) q *= gone(p);
+    // what is harmless stays small beside your line, so that whatever is big there is a real danger
+    if (loose > 0.0 && (i_more.x < 0.5 || i_more.x > 2.5)) q *= mix(1.0, mix(min(1.0, 0.45 / max(i_size.x, i_size.y)), 1.0, smoothstep(3.0, 7.0, length(p.xy - vec2(0.0, FLY)))), 1.0 - smoothstep(24.0, 46.0, u_rel + p.z));
+    vec3 g = world(p + q); v_p = g; v_n = vec3(n.x, n.y * u_flip, -n.z); v_l = l; v_ln = a_nor; v_m = vec4(floor(i_size.w), i_more.y * exp(-loose * 1.1) * step(0.001, loose), i_more.z, i_more.w); v_c = a_pos * i_size.xyz;
     gl_Position = u_vp * vec4(g, 1.0);
 }
