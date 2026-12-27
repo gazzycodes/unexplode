@@ -32,7 +32,7 @@ open class Unexplode(private val platform: Platform) : ApplicationAdapter() {
     var watch: ((Event) -> Unit)? = null; var drawing = true
     private val design = 0.80f
     private class Pop(val text: String, val f: Int, val c: Int, val life: Float, val size: Float, val seat: Int) { var age = 0f }
-    private val pops = ArrayList<Pop>()
+    private val pops = ArrayList<Pop>(); protected val springing get() = pops.any { it.age < 0.2f }
 
     override fun create() {
         platform.step("save"); save = Save(); platform.step("shaders"); renderer = Renderer(); fx = Fx(); fx.shakeOn = save.shake
@@ -257,7 +257,7 @@ open class Unexplode(private val platform: Platform) : ApplicationAdapter() {
             // it is announced, so there is something to be afraid of
             if (told != sim.district && !sim.dead && sim.gate - sim.z < sim.v * 3.6f && sim.over <= 0f) { told = sim.district; pop(ENDS[end.kind]!!.first, 2, if (v) 0xF0C8FF else 0xFFFFFF, 1.8f, 0.82f, 3); audio?.play("ahead", 0.8f) } }
         if (!sim.dead) gauge(ui.bottom + 40f * u, ui.w - 200f * u, 62f * u)
-        for (p in pops) { if (press > 0 && p.seat < 3) continue; val q = p.age / p.life; val a = min(1f, (1f - q) * 4f); val f = when (p.f) { 0 -> ui.mid; 1 -> ui.big; else -> ui.huge }; val k = p.size * (1f + 0.6f * exp(-p.age * 17f)); val s = min(k, (ui.w - 60f * u) / (ui.width(p.text, f) + 1f)); val y = when (p.seat) { 0, 1 -> max(ui.h * 0.225f, ui.bottom + 420f * u); 2 -> max(ui.h * 0.225f, ui.bottom + 420f * u) - 165f * u; 3 -> ui.top - 350f * u; else -> ui.top - 500f * u } + (if (p.seat < 3) 26f * u * q else 0f); ui.center(p.text, f, y, r(p.c), g(p.c), b(p.c), a, s) }
+        for (p in pops) { if (press > 0 && p.seat < 3) continue; val q = p.age / p.life; val a = min(1f, (1f - q) * 4f); val f = when (p.f) { 0 -> ui.mid; 1 -> ui.big; else -> ui.huge }; val most = (ui.w - 60f * u) / (ui.width(p.text, f) + 1f); val s = min(p.size * (1f + 0.6f * exp(-p.age * 17f)), most); val grown = f.capHeight * (s - min(p.size, most)) * (if (p.seat < 2) 1f else 0.5f); /* it springs in from its foot, away from the points under it */ val y = grown + when (p.seat) { 0, 1 -> max(ui.h * 0.225f, ui.bottom + 420f * u); 2 -> max(ui.h * 0.225f, ui.bottom + 420f * u) - 165f * u; 3 -> ui.top - 350f * u; else -> ui.top - 500f * u } + (if (p.seat < 3) 26f * u * q else 0f); ui.center(p.text, f, y, r(p.c), g(p.c), b(p.c), a, s) }
         if (!sim.dead && ui.square(ui.w - d - 40f * u, ui.top - d - 10f * u, d, 0)) hold()
         if (sim.dead) return
         // the lesson speaks in the middle of the road, where you are looking anyway
