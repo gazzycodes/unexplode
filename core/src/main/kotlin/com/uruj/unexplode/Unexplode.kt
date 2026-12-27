@@ -6,6 +6,7 @@ import com.badlogic.gdx.Input
 import com.badlogic.gdx.InputAdapter
 import com.badlogic.gdx.utils.Align
 import com.uruj.unexplode.audio.AudioEngine
+import com.uruj.unexplode.gfx.Witness
 import com.uruj.unexplode.gfx.Fx
 import com.uruj.unexplode.gfx.Renderer
 import com.uruj.unexplode.sim.*
@@ -38,11 +39,11 @@ open class Unexplode(private val platform: Platform) : ApplicationAdapter() {
         platform.step("words"); ui = Ui(); guard = FrameGuard(design, if (save.sharp in 40..100) save.sharp / 100f else design)
         platform.step("sound"); audio = try { platform.openAudio()?.let { AudioEngine(it) } } catch (e: Throwable) { Gdx.app.error("Unexplode", "sound", e); null }
         audio?.musicOn = save.music; audio?.soundOn = save.sound; audio?.start(); ui.heard = { audio?.play("tap", 0.7f) }
-        title(); lost = platform.graphicsId(); Gdx.input.inputProcessor = Hand(); Gdx.input.setCatchKey(Input.Keys.BACK, true); platform.wantFps(0); platform.step("first picture")
+        title(); lost = platform.graphicsId(); witness = Witness(); born = witness.births; Gdx.input.inputProcessor = Hand(); Gdx.input.setCatchKey(Input.Keys.BACK, true); Gdx.input.setCatchKey(Input.Keys.MENU, true); platform.wantFps(0); platform.step("first picture")
         log("started best=${save.best} runs=${save.runs} rules=1")
     }
     private fun log(s: String) = Gdx.app.log("Unexplode", "GW $s")
-    override fun resize(w: Int, h: Int) { if (w < 10 || h < 10 || stale) return; renderer.resize(w, h, guard.scale); ui.resize(w, h, Gdx.graphics.safeInsetTop, Gdx.graphics.safeInsetBottom); guard.settle() }
+    override fun resize(w: Int, h: Int) { if (w < 10 || h < 10 || stale || gone || witness.births != born) return; renderer.resize(w, h, guard.scale); ui.resize(w, h, Gdx.graphics.safeInsetTop, Gdx.graphics.safeInsetBottom); guard.settle() }
 
     // ---------------------------------------------------------------- runs
     private fun fresh(s: Sim) { sim = s; fx.reset(s); audio?.hush(); acc = 0f; pops.clear(); shown = 0f; passed = false; ends = 0f; finger = false; lesson = null; tellFor = 0f }
@@ -84,17 +85,18 @@ open class Unexplode(private val platform: Platform) : ApplicationAdapter() {
     override fun pause() { if (mode == Mode.PLAY && !sim.dead) hold(); finger = false; touched = false; save.flush(); audio?.sleep() }
     /** Android may have thrown the graphics away while the screen was dark, and at this moment it isn't sure that there are new ones. So nothing is rebuilt here: the next frame does it, because a frame always has graphics to draw with. */
     override fun resume() { stale = true; audio?.wake(); wakeUp() }
-    private var gone = false; private var tries = 0
+    private var gone = false; private var tries = 0; private lateinit var witness: Witness; private var born = 0
     private fun rebuild() {
         val id = platform.graphicsId(); if (id == 0L && lost != 0L && tries++ < 600) return          // nothing to draw with yet
-        if (id != lost || gone) try {
+        val birth = witness.births
+        try { if (id != lost || birth != born || gone) {
             // the old things go first: their numbers may already belong to something new
             if (!gone) { gone = true; try { renderer.dispose(); ui.dispose() } catch (e: Throwable) { log("old graphics: $e") } }
-            renderer = Renderer(); ui = Ui().also { it.heard = { audio?.play("tap", 0.7f) } }; gone = false; lost = id; log("graphics rebuilt")
-        } catch (e: Throwable) { if (tries++ > 600) throw e; if (tries < 3) log("graphics not ready: $e"); return }
-        stale = false; tries = 0; resize(Gdx.graphics.width, Gdx.graphics.height)
+            renderer = Renderer(); ui = Ui().also { it.heard = { audio?.play("tap", 0.7f) } }; gone = false; lost = id; born = birth; log("graphics rebuilt") }
+            stale = false; tries = 0; resize(Gdx.graphics.width, Gdx.graphics.height)
+        } catch (e: Throwable) { if (tries++ > 600) throw e; if (tries < 3) log("graphics not ready: $e"); stale = true; gone = true }
     }
-    override fun dispose() { audio?.close(); if (this::renderer.isInitialized) renderer.dispose(); if (this::ui.isInitialized) ui.dispose() }
+    override fun dispose() { audio?.close(); if (this::renderer.isInitialized) renderer.dispose(); if (this::ui.isInitialized) ui.dispose(); if (this::witness.isInitialized) witness.dispose() }
 
     // ---------------------------------------------------------------- lessons
     private var lesson: Kind? = null; private var tell = ""; private var tellFor = 0f; var press = 0; private set          // 1 hold, 2 let go
@@ -117,7 +119,7 @@ open class Unexplode(private val platform: Platform) : ApplicationAdapter() {
 
     // ---------------------------------------------------------------- the clock
     override fun render() {
-        if (stale) { rebuild(); if (stale) return }
+        if (stale || witness.births != born) { rebuild(); if (stale || gone) return }
         val real = Gdx.graphics.deltaTime
         if (guard.frame(real, platform.refresh, mode == Mode.PLAY && !sim.dead, sim.back, platform.heat >= 3)) { renderer.resize(Gdx.graphics.width, Gdx.graphics.height, guard.scale); if (guard.capped) platform.wantFps(60) else platform.wantFps(0); log("sharpness ${guard.scale} capped=${guard.capped} fps=${guard.fps}") }
         frame(real); if (opened < 3 && ++opened == 3) platform.step("")

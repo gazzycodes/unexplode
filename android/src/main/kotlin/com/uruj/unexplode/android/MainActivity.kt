@@ -7,6 +7,7 @@ import android.media.AudioManager
 import android.hardware.display.DisplayManager
 import android.media.AudioTrack
 import android.opengl.EGL14
+import android.opengl.GLSurfaceView
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -49,8 +50,10 @@ class MainActivity : AndroidApplication(), Platform {
             disableAudio = true              // the game brings its own mixer
             r = 8; g = 8; b = 8; a = 0; depth = 0; stencil = 0; numSamples = 0
         }
-        val game = if (BuildConfig.DEBUG && intent.getBooleanExtra("scenes", false)) Scenes(this) else Unexplode(this)
+        val lose = if (BuildConfig.DEBUG) intent.getStringExtra("lose") else null
+        val game = if (BuildConfig.DEBUG && intent.getBooleanExtra("scenes", false)) Scenes(this) else if (lose != null) Loser(this) else Unexplode(this)
         view = initializeForView(game, config) as? SurfaceView
+        if (lose == "all") (view as? GLSurfaceView)?.preserveEGLContextOnPause = false
         setContentView(view)
         hz = currentHz()
         // Android changes the screen's pace by itself, for heat or battery. The game must know, or it takes a slower screen for a slow phone
@@ -71,7 +74,7 @@ class MainActivity : AndroidApplication(), Platform {
         private fun until(limit: Float, done: () -> Boolean) = sequence { var t = 0f; while (t < limit && !done()) { t += com.badlogic.gdx.Gdx.graphics.deltaTime.coerceAtMost(0.5f); yield(Unit) } }
         private fun bot(seed: Long) = Bot(seed, Bot.Habit.CHOOSER, 0.02f, 0.05f)
         private val script = sequence {
-            yieldAll(wait("title", 5f)); press("settings"); yieldAll(wait("settings", 3f)); if (mode != Mode.SETTINGS) log("WRONG SCREEN settings"); press("DONE"); press("Guide")
+            yieldAll(wait("title", 5f)); press("settings"); yieldAll(wait("settings", 3f)); if (mode != Mode.SETTINGS) log("WRONG SCREEN settings"); press("DONE"); yieldAll(wait("menu", 1f)); press("Guide")
             for (k in 0..5) { yieldAll(wait("guide_$k", 5f)); if (k < 5) press("next") }; press("Done"); yieldAll(wait("back", 1f)); if (mode != Mode.TITLE) log("WRONG SCREEN title")
             press("PLAY"); yieldAll(until(20f) { sim.lessonSlow < 0.05f }); yieldAll(wait("lesson", 2f)); if (mode != Mode.PLAY) log("WRONG SCREEN play"); press("pause"); yieldAll(wait("paused", 3f)); if (mode != Mode.PAUSE) log("WRONG SCREEN pause"); press("Main"); save.known = 63; save.told = 31
             for (k in 1..3) { begin(40L + k); useBot(bot(40L + k)); for (n in 1..4) yieldAll(wait("run_${k}_$n", 4f)); yieldAll(until(60f) { sim.ride > 0f || sim.dead }); yieldAll(wait("boom_$k", 2f)); yieldAll(wait("next_$k", 5f)); useBot(null); yieldAll(until(60f) { mode == Mode.RESULT }); yieldAll(wait("result_$k", 4f)); if (mode != Mode.RESULT) log("WRONG SCREEN result") }
@@ -80,6 +83,19 @@ class MainActivity : AndroidApplication(), Platform {
         }.iterator()
         override fun render() { super.render(); com.badlogic.gdx.Gdx.graphics.isContinuousRendering = true; if (script.hasNext()) script.next() }
     }
+
+    /** Debug builds only: what a real phone may do in the dark and an emulator never does. After every return the first pictures have no graphics to draw with, though Android says that they are there. */
+    private class Loser(val p: MainActivity) : Unexplode(p) {
+        private var dark = 0
+        override fun resume() { super.resume(); dark = 6 }
+        override fun render() {
+            if (dark == 0) { super.render(); return }
+            dark--; val d = EGL14.eglGetCurrentDisplay(); val c = EGL14.eglGetCurrentContext(); val a = EGL14.eglGetCurrentSurface(EGL14.EGL_DRAW); val b = EGL14.eglGetCurrentSurface(EGL14.EGL_READ)
+            EGL14.eglMakeCurrent(d, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT); p.pretend = 77L
+            try { super.render() } finally { EGL14.eglMakeCurrent(d, a, b, c); p.pretend = 0L; if (dark == 0) Log.i("Unexplode", "GW dark is over") }
+        }
+    }
+    private var pretend = 0L
 
     private fun currentHz(): Float {
         val d = if (Build.VERSION.SDK_INT >= 30) display else @Suppress("DEPRECATION") windowManager.defaultDisplay
@@ -103,7 +119,7 @@ class MainActivity : AndroidApplication(), Platform {
     override val refresh get() = hz
     override fun step(s: String) = if (s.isEmpty()) { Crash.opened(this); Log.i("Unexplode", "GW open and drawing"); Unit } else Crash.step(this, s)
     override val versionName: String get() = BuildConfig.VERSION_NAME
-    override fun graphicsId() = try { EGL14.eglGetCurrentContext().nativeHandle } catch (_: Throwable) { 0L }
+    override fun graphicsId() = if (pretend != 0L) pretend else try { EGL14.eglGetCurrentContext().nativeHandle } catch (_: Throwable) { 0L }
 
     override fun buzz(millis: Int, strength: Float) {
         val v = vibrator ?: return

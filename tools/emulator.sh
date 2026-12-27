@@ -28,7 +28,15 @@ adb shell dumpsys meminfo $P | grep -E "TOTAL|Graphics|Native Heap|Java Heap" | 
 adb logcat -d > shots/logcat.txt; adb logcat -d -b crash > shots/crash.txt
 grep -E "Unexplode|AndroidRuntime|FATAL|libEGL|GLSL" shots/logcat.txt | grep -v "GW buttons" > shots/game.txt || true
 tail -40 shots/game.txt; cat shots/memory.txt; head -40 shots/crash.txt
+# the hard version: the phone throws the graphics away in the dark ("all"), or has none for the first pictures ("blink")
+. tools/hands.sh
+for L in all blink; do
+  adb shell am force-stop $P; adb logcat -c; adb shell pm clear $P >/dev/null; adb shell am start -n $P/com.uruj.unexplode.android.StartActivity --es lose $L; started; locks ${L}_
+  log | grep -E "rebuilt|not ready|dark is over" | sed "s/.*GW/$L:/" | sort | uniq -c | tee -a shots/lost.txt; adb logcat -d > shots/logcat_$L.txt
+  [ "$(log | grep -c 'graphics rebuilt')" -ge 6 ] || bad "$L: NOT REBUILT EVERY TIME"
+done
+adb logcat -d -b crash > shots/crash.txt
 grep -q $P shots/crash.txt && { echo CRASHED; exit 1; }
 grep -E "NO BUTTON|WRONG SCREEN" scenes.txt && exit 1
 grep -q "all done" scenes.txt || { echo "NOT EVERY SCENE CAME"; exit 1; }
-exit 0
+exit $BAD

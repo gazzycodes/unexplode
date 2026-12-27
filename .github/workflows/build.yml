@@ -44,7 +44,7 @@ jobs:
       matrix: { api: [29, 34] }
     name: Play it on Android API ${{ matrix.api }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
