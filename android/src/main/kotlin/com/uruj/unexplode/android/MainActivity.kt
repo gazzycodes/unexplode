@@ -57,14 +57,14 @@ class MainActivity : AndroidApplication(), Platform {
         setContentView(view)
         hz = currentHz()
         // Android changes the screen's pace by itself, for heat or battery. The game must know, or it takes a slower screen for a slow phone
-        (getSystemService(DISPLAY_SERVICE) as DisplayManager).registerDisplayListener(paces, Handler(Looper.getMainLooper()))
+        (getSystemService(DISPLAY_SERVICE) as DisplayManager).registerDisplayListener(onScreen, Handler(Looper.getMainLooper()))
     }
-    private val paces = object : DisplayManager.DisplayListener {
+    private val onScreen = object : DisplayManager.DisplayListener {
         override fun onDisplayAdded(id: Int) {}
         override fun onDisplayRemoved(id: Int) {}
         override fun onDisplayChanged(id: Int) { hz = currentHz() }
     }
-    override fun onDestroy() { (getSystemService(DISPLAY_SERVICE) as DisplayManager).unregisterDisplayListener(paces); super.onDestroy() }
+    override fun onDestroy() { (getSystemService(DISPLAY_SERVICE) as DisplayManager).unregisterDisplayListener(onScreen); super.onDestroy() }
 
     /** Debug builds only: walks through every screen and plays by itself, so an emulator can show real play. It says what it shows, and the script takes the pictures. */
     private class Scenes(p: Platform) : Unexplode(p) {
