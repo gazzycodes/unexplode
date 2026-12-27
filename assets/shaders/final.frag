@@ -2,7 +2,7 @@ in vec2 v_uv; out vec4 o;
 uniform sampler2D u_tex, u_bloom, u_white, u_rays; uniform float u_bloomAmt, u_time, u_fringe, u_flash, u_back, u_aspect, u_dim, u_grey, u_low, u_sweep; uniform vec3 u_flashColor; uniform vec4 u_shock[3]; uniform vec2 u_mid;
 vec3 film(vec3 x) { x = x * 0.80; x = x * x / (x + 0.11); return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
 void main() {
-    vec2 uv = v_uv; vec2 c = v_uv - u_mid; float away = length(c * vec2(u_aspect, 1.0)); float split = u_fringe * away * away; vec2 dir = c;
+    vec2 uv = v_uv; vec2 c = v_uv - u_mid; float away = length(c * vec2(u_aspect, 1.0)); float near_ = min(away, 0.55); float split = u_fringe * near_ * near_ * 0.8; vec2 dir = c;
     for (int i = 0; i < 3; i++) { if (u_shock[i].w <= 0.0) continue; vec2 d = (v_uv - u_shock[i].xy) * vec2(u_aspect, 1.0); float r = length(d) + 1e-4; float e = (r - u_shock[i].z) / 0.06; float g = exp(-e * e) * u_shock[i].w * smoothstep(0.05, 0.22, u_shock[i].z); vec2 w = d / r / vec2(u_aspect, 1.0); uv -= w * g * 0.045; split += abs(g) * 0.010; }
     vec3 col = textureLod(u_tex, uv, 0.0).rgb; if (split > 0.0007) { vec2 k = normalize(dir + 1e-5) * split; col.r = textureLod(u_tex, uv + k, 0.0).r; col.b = textureLod(u_tex, uv - k, 0.0).b; }
     vec3 b = textureLod(u_bloom, uv, 0.0).rgb; col += b * u_bloomAmt; col += textureLod(u_rays, uv, 0.0).rgb * 0.16; col += u_flashColor * u_flash; 
