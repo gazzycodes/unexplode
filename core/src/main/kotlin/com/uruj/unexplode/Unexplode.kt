@@ -85,14 +85,14 @@ open class Unexplode(private val platform: Platform) : ApplicationAdapter() {
     override fun pause() { if (mode == Mode.PLAY && !sim.dead) hold(); finger = false; touched = false; save.flush(); audio?.sleep() }
     /** Android may have thrown the graphics away while the screen was dark, and at this moment it isn't sure that there are new ones. So nothing is rebuilt here: the next frame does it, because a frame always has graphics to draw with. */
     override fun resume() { stale = true; audio?.wake(); wakeUp() }
-    private var gone = false; private var tries = 0; private lateinit var witness: Witness; private var born = 0
+    private var gone = false; private var tries = 0; private lateinit var witness: Witness; private var born = 0; var rebuilt = 0; private set
     private fun rebuild() {
         val id = platform.graphicsId(); if (id == 0L && lost != 0L && tries++ < 600) return          // nothing to draw with yet
         val birth = witness.births
         try { if (id != lost || birth != born || gone) {
             // the old things go first: their numbers may already belong to something new
             if (!gone) { gone = true; try { renderer.dispose(); ui.dispose() } catch (e: Throwable) { log("old graphics: $e") } }
-            renderer = Renderer(); ui = Ui().also { it.heard = { audio?.play("tap", 0.7f) } }; gone = false; lost = id; born = birth; log("graphics rebuilt") }
+            renderer = Renderer(); ui = Ui().also { it.heard = { audio?.play("tap", 0.7f) } }; gone = false; lost = id; born = birth; rebuilt++; log("graphics rebuilt") }
             stale = false; tries = 0; resize(Gdx.graphics.width, Gdx.graphics.height)
         } catch (e: Throwable) { if (tries++ > 600) throw e; if (tries < 3) log("graphics not ready: $e"); stale = true; gone = true }
     }

@@ -52,6 +52,8 @@ object Gl {
                 fb.colorBufferTexture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear)
                 fb.colorBufferTexture.setWrap(Texture.TextureWrap.ClampToEdge, Texture.TextureWrap.ClampToEdge)
                 hdrFormat = f
+                // libGDX rebuilds every target by itself when Android hands out new graphics, but each rebuilt one joins the end of the list it is working through, so it never finishes and the screen stays black. The game rebuilds its own, so it leaves that list
+                GLFrameBuffer.clearAllFrameBuffers(Gdx.app)
                 return fb
             } catch (e: Throwable) { last = e }
         }

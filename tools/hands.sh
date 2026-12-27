@@ -5,7 +5,9 @@ log() { adb logcat -d -s Unexplode:I | tr -d '\r'; }
 bad() { echo "$1" | tee -a shots/wrong.txt; BAD=1; }
 alive() { adb shell pidof $P >/dev/null || bad "GONE: $1"; }
 started() { for i in $(seq 1 60); do log | grep -q "GW open and drawing" && break; sleep 2; done; sleep 4; }
-press() { for i in $(seq 1 30); do AT=$(log | grep "GW buttons" | tail -1 | sed 's/.*GW buttons //' | tr ';' '\n' | grep -i "^$1" | tail -1 | sed 's/.*=//'); [ -n "$AT" ] && { adb shell input tap ${AT%,*} ${AT#*,}; sleep 3; return 0; }; sleep 1; done; bad "NO BUTTON $1"; return 1; }
+# a slow emulator sometimes says that its own home screen hangs, and that box lies over the game
+calm() { adb shell dumpsys window 2>/dev/null | grep mCurrentFocus | grep -q "Not Responding" && { echo "home screen hung"; adb shell am force-stop com.google.android.apps.nexuslauncher; sleep 2; }; }
+press() { calm; for i in $(seq 1 30); do AT=$(log | grep "GW buttons" | tail -1 | sed 's/.*GW buttons //' | tr ';' '\n' | grep -i "^$1" | tail -1 | sed 's/.*=//'); [ -n "$AT" ] && { adb shell input tap ${AT%,*} ${AT#*,}; sleep 3; return 0; }; sleep 1; done; bad "NO BUTTON $1"; return 1; }
 waitfor() { for i in $(seq 1 40); do log | grep -q "$1" && return 0; sleep 1.5; done; bad "$2"; }
 now() { log | grep "GW buttons" | tail -1; }
 holdit() { adb shell input swipe $((W / 2)) $((H / 2)) $((W / 2)) $((H / 2)) ${1:-450}; }
