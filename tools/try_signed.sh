@@ -10,7 +10,7 @@ if [ -f out/old.apk ]; then adb install -r out/old.apk || exit 1; open; started;
 adb install -r out/new.apk || { echo "DOES NOT INSTALL"; exit 1; }
 open; started; shot 1_title; adb shell pidof $P >/dev/null || bad "NOT RUNNING"
 [ -z "${WAS:-}" ] || [ "$SAME" = 0 ] || { log | grep "GW started" | grep -q "best=$WAS\b" || bad "BEST SCORE LOST"; }
-press settings; shot 2_settings; press Copy; shot 2_copied; press DONE
+press settings; shot 2_settings; press Teach; press Copy; shot 2_copied; press DONE
 press Guide; sleep 2; shot 2_guide; press Fuel; sleep 5; shot 2_guide_fuel; press next; sleep 4; shot 2_guide_wall; press Done
 press PLAY; waitfor "GW run started" "NO RUN"; sleep 9; shot 3_lesson; holdit 900; sleep 1; shot 4_play; press pause; press Main; locks ""; sleep 1; shot 6_again
 for t in 1 2 3 4; do now | grep -q AGAIN && press AGAIN; press pause; now | grep -q RESUME && break; done; shot 7_paused;      # nobody holds here, so the run may end first

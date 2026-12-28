@@ -16,6 +16,6 @@ lock() { adb shell input keyevent 223; sleep 3; adb shell input keyevent 224; sl
 ended() { N=$(log | grep -c "GW result"); for i in $(seq 1 ${1:-150}); do [ "$(log | grep -c 'GW result')" -gt "$N" ] && return 0; holdit $((200 + (i * 137) % 500)); sleep 0.4; done; bad "NO RESULT"; }
 # locks the screen on every screen of the game, $1 names the pictures
 locks() {
-  lock $1menu; press Settings; lock $1settings; press DONE; press Guide; lock $1guide; press Done
+  lock $1menu; press Settings; lock $1settings; press Teach; press DONE; press Guide; lock $1guide; press Done
   press PLAY; waitfor "GW run started" "NO RUN"; sleep 8; lock $1play; now | grep -q RESUME || bad "NOT PAUSED BY THE LOCK"; lock $1paused; press RESUME; ended; sleep 4; lock $1result; press AGAIN; now | grep -q pause= || bad "NO NEW RUN AFTER THE LOCK"
 }
