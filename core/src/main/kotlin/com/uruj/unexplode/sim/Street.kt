@@ -35,7 +35,7 @@ class Street(seed: Long) {
 
     /** The explosions of district [d] at level [l], from [z0] on, for someone flying at [v]. */
     fun build(d: Int, z0: Float, v: Float, only: Kind? = null, l: Float = d.toFloat(), /** Kinds that have been met before. */ met: Set<Kind> = emptySet()): List<Hazard> {
-        val alone = only != null; val q = if (!alone) rule(d, l) else Rule(0f, if (only!!.ends) 0 else 60, 2.6f, 3.0f, 2.2f, 2.35f, listOf(only)); holds.clear(); val out = ArrayList<Hazard>(); var u = 2.6f; val at = ArrayList<FloatArray>()
+        val alone = only != null; val q = if (!alone) rule(d, l) else Rule(l, if (only!!.ends) 0 else 40, Tuning.gapA(l) + 1.0f, Tuning.gapB(l) + 1.0f, Tuning.air(l), Tuning.lead(l), if (only == Kind.TEETH || only == Kind.BRIDGE) listOf(Kind.TOWER, only) else listOf(only) /* what only catches a finger that is down needs something that makes you hold */); holds.clear(); val out = ArrayList<Hazard>(); var u = 2.6f; val at = ArrayList<FloatArray>()
         val fresh = if (alone) emptyList() else q.kinds.filter { it !in met && it != Kind.TOWER }; val tight = min(1f, q.gapA / 0.75f)
         // first the rhythm: when things are passed, and before which of them you hold
         for (i in 0 until q.n) {
@@ -49,9 +49,9 @@ class Street(seed: Long) {
         for ((i, e) in at.withIndex()) {
             var made: Hazard? = null; var n = 0; val new = if (!alone && i % 2 == 1) fresh.getOrNull(i / 2) else null
             while (made == null && n++ < 60) {
-                val k = if (new != null && n < 40) new else if (d == 0 && l < 0.5f && i < 3 && !alone) Kind.TOWER else q.kinds[r.nextInt(q.kinds.size)]
+                val k = if (new != null && n < 40) new else if (alone) q.kinds[i % q.kinds.size] else if (d == 0 && l < 0.5f && i < 3) Kind.TOWER else q.kinds[r.nextInt(q.kinds.size)]
                 if (k == was && k != Kind.TOWER && n < 30 && !alone && new == null) continue
-                made = make(k, e[0], e[1] > 0.5f, q, z0, v, if (r.nextFloat() < 0.75f) -side else side)
+                made = make(k, e[0], e[1] > 0.5f && !(alone && n > 30), q, z0, v, if (r.nextFloat() < 0.75f) -side else side)
             }
             if (made == null && !alone) made = make(Kind.TOWER, e[0], false, q, z0, v, side, true)
             if (made != null) { out += made; was = made.kind; side = made.side }

@@ -4,7 +4,7 @@ You fly head-on through a city that is blowing up. Hold, and time runs backwards
 
 Rewinding burns fuel, and only close calls give it back. Playing safe slowly kills you. The edge of every danger tells you what happens if you let go now: red hits you, gold passes so close that it pays, pale misses you and pays nothing.
 
-Violet crystals don't obey you: they close while you hold. A chain of close calls makes you unstoppable for a few seconds. The guide in the game explains every single thing in it, topic by topic. Every district ends in its own way, and it gets harder for as long as you last.
+Violet crystals don't obey you: they close while you hold. A chain of close calls makes you unstoppable for a few seconds. The guide in the game explains every single thing in it, topic by topic, and any danger can be practised alone from its page. Every district ends in its own way, and it gets harder for as long as you last.
 
 - `core` the rules (`sim`), the picture (`gfx`), sound (`audio`), screens
 - `desktop` play it on a computer, plus the tools that test it: `Balance` (bots), `Tour` (every screen and button), `Soak`, `Shots`, `Cost`

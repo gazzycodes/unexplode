@@ -41,6 +41,8 @@ object Tuning {
     /** Seconds you get to see it coming. */
     fun lead(l: Float) = 2.35f - 0.40f * min(1f, l / 4f) - 0.45f * up(l, 4f, 10f)
     fun burn(l: Float) = BURN * (1f + 0.65f * up(l, 0f, 9f))
+    /** What it costs to hold a blast that is already as small as it gets, next to a real rewind. At first that is forgiven, later you have to wait for the right moment. */
+    fun pinned(l: Float) = 0.35f + 0.65f * up(l, 0f, 9f)
     fun refill(l: Float) = 1.08f - 0.50f * up(l, 0f, 11f)
     /** How much time slows when something is about to touch you: 1 is not at all. */
     fun calm(l: Float) = 0.42f + 0.38f * up(l, 2f, 10f)

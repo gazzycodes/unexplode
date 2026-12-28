@@ -8,7 +8,7 @@ enum class Ev { GO, HOLD, LET, DRY, BLOW, GRAZE, WIDE, DIE, CORE, NEXT, BOOM, LO
 class Event(val type: Ev, val h: Hazard? = null, val n: Int = 0, val k: Float = 0f)
 
 /** The rules. You fly straight on; the finger decides which way time runs for everything else. Nothing here knows about pictures or sound. */
-class Sim(val seed: Long, start: Int = 0, /** For the guide: a street with nothing else on it. */ val only: Kind? = null, /** How hard it begins. */ start0: Float = start.toFloat(), /** False: the street doesn't look at how well you play, so one seed is one street for everybody. */ private val adapt: Boolean = true, /** For the title and the guide: a street of these alone that shows itself with calm holds. */ private val calm: List<Kind>? = null, private val marks: IntArray = Street.CALM_MARKS) {
+class Sim(val seed: Long, start: Int = 0, /** For practice: a street with nothing else on it, a little harder every time you get past its end. */ val only: Kind? = null, /** How hard it begins. */ start0: Float = start.toFloat(), /** False: the street doesn't look at how well you play, so one seed is one street for everybody. */ private val adapt: Boolean = true, /** For the title and the guide: a street of these alone that shows itself with calm holds. */ private val calm: List<Kind>? = null, private val marks: IntArray = Street.CALM_MARKS) {
     private val street = Street(seed)
     var z = 0f; private set
     var v = Tuning.V0; private set
@@ -61,7 +61,7 @@ class Sim(val seed: Long, start: Int = 0, /** For the guide: a street with nothi
     private var far = 0f; private var empty = false; private var lowSaid = false
 
     init { fill(start, 0f) }
-    private fun fill(d: Int, z0: Float) { v = Tuning.speed(if (only != null || calm != null) 0f else level); fromZ = z0; startZ = z0; val l = if (calm != null) street.calm(calm, z0, v, marks) else street.build(d, z0, v, only, level, met); hazards += l; for (h in l) met += h.kind; coreZ = hazards.last().z; gate = l.first { it.boss }.z }
+    private fun fill(d: Int, z0: Float) { v = Tuning.speed(if (calm != null) 0f else level); fromZ = z0; startZ = z0; val l = if (calm != null) street.calm(calm, z0, v, marks) else street.build(d, z0, v, only, level, met); hazards += l; for (h in l) met += h.kind; coreZ = hazards.last().z; gate = l.first { it.boss }.z }
 
     fun press(on: Boolean) { hold = on }
     private var startZ = 0f
@@ -84,12 +84,12 @@ class Sim(val seed: Long, start: Int = 0, /** For the guide: a street with nothi
         val was = back; back = hold && over <= 0f && fuel > 0f && !(empty && hold); if (!hold) empty = false
         if (hold && over <= 0f && fuel <= 0f && !empty) { empty = true; back = false; events += Event(Ev.DRY) }
         if (back && !was) { events += Event(Ev.HOLD); heldFor = 0f }; if (!back && was) events += Event(Ev.LET, k = heldFor)
-        if (back) { heldFor += dt; if (armed == null) fuel = max(0f, fuel - burn * dt) }
+        if (back) { heldFor += dt; if (armed == null) fuel = max(0f, fuel - burn * (if (near?.kind == Kind.CORE && near.t <= 0f) Tuning.pinned(level) else 1f) * dt) }
         if (fuel < 0.22f) { if (!lowSaid) { lowSaid = true; events += Event(Ev.LOW) } } else if (fuel > 0.35f) lowSaid = false
         w += ((if (back) -Tuning.BACK else 1f) - w) * min(1f, dt / Tuning.TURN); world += w * dt
         ride = max(0f, ride - dt)
         if (over > 0f) { over -= dt; overTime += dt; fuel = min(1f, fuel + 0.35f * dt); if (over <= 0f || gate - z < v * 2.9f) calm() }
-        else if (drive >= 1f && (calm == null || wound) && armed == null && ride <= 0.4f && gate - z > v * 7.5f) { over = Tuning.OVER; overs++; drive = 0f; events += Event(Ev.OVER) }
+        else if (drive >= 1f && only == null && (calm == null || wound) && armed == null && ride <= 0.4f && gate - z > v * 7.5f) { over = Tuning.OVER; overs++; drive = 0f; events += Event(Ev.OVER) }
         val pace = v * (1f + 0.9f * min(1f, ride)) * (if (over > 0f) Tuning.OVER_PACE else 1f); z += pace * dt
         // you passed the core with time wound up: let go, and it all goes off behind you
         armed?.let { c -> charge += dt; if (!back || charge > 1.1f) { armed = null; hold = false; boom(c) } }
@@ -98,9 +98,9 @@ class Sim(val seed: Long, start: Int = 0, /** For the guide: a street with nothi
             if (h.smash >= 0f) h.smash += dt
             if (h.done) { h.t = h.tick(h.t, w, dt); continue }
             if (!h.live) { if (h.z - z < h.trig) { h.live = true; events += Event(Ev.BLOW, h) } else break } else h.t = h.tick(h.t, w, dt)
-            val d = h.z - z
+            if (back && h === near) h.held += dt; val d = h.z - z
             if (over > 0f && d < h.half + 2.5f) { smash(h); continue }
-            if (abs(d) <= h.half) { val g = h.gap(h.t); if (g < h.minGap) h.minGap = g; if (g < 0f && soft && !h.last) { smash(h, false); continue }; if (g < 0f) { dead = true; deadZ = z; killer = h; dry = fuel <= 0.02f; events += Event(Ev.DIE, h); return } }
+            if (abs(d) <= h.half) { val g = h.gap(h.t); if (g < h.minGap) h.minGap = g; if (g < 0f && soft && !h.last) { smash(h, false); continue }; if (g < 0f) { dead = true; deadZ = z; killer = h; blame(h); dry = fuel <= 0.02f; events += Event(Ev.DIE, h); return } }
             else if (d < -h.half) pass(h)
         }
         while (hazards.size > 3 && hazards[0].z < z - 160f && hazards[0].done) hazards.removeAt(0)
@@ -129,6 +129,8 @@ class Sim(val seed: Long, start: Int = 0, /** For the guide: a street with nothi
         events += Event(Ev.BOOM, c, pay); fill(district, z + v * 1.9f * 2.0f); events += Event(Ev.NEXT, n = district)
     }
 
+    /** For tests. */
+    fun fuelTo(f: Float) { fuel = f }
     /** The first core of your life is not lost for want of fuel. */
     fun gift(f: Float) { fuel = max(fuel, f) }
     /** One more chance: you are whole again, with some fuel and a clear road. Nothing offers it yet. */
@@ -137,6 +139,16 @@ class Sim(val seed: Long, start: Int = 0, /** For the guide: a street with nothi
     fun wind(k: Float = 0.9f) { drive = k; wound = true }
     /** After the end: everything drifts on, or runs back along the way you came. */
     fun drift(dt: Float, pace: Float, fly: Float) { w = pace; world += pace * dt; z = max(fromZ - 40f, z + v * fly * dt); for (h in hazards) if (h.live) { h.t = h.tick(h.t, pace, dt); if (h.smash >= 0f) h.smash = h.smash + pace * dt } }
+
+    /** What it takes to get past [h] if you hold from now until you may let go: that much fuel, or more than 1 when nothing helps any more. */
+    fun cost(h: Hazard): Float {
+        var t = h.t; var x = w; var u = 0f; var used = 0f; val dt = 1f / 60f; val all = (h.z - h.half - z) / v; var i = 0
+        while (u < all + 0.5f) { x += (-Tuning.BACK - x) * min(1f, dt / Tuning.TURN); used += burn * (if (t <= 0f) Tuning.pinned(level) else 1f) * dt; t = h.tick(t, x, dt); u += dt; if (i++ % 4 == 3 && foresee(h, 0f, u) > 0.4f) return used }
+        return 2f
+    }
+    /** What went wrong with the thing that ended it: 0 never held, 1 held too late, 2 let go too soon, 3 held too long. */
+    var fault = 0; private set
+    private fun blame(h: Hazard) { val held = if (h.boss) hazards.filter { it.boss && it.kind == h.kind }.maxOf { it.held } else h.held; fault = if (held <= 0.05f) 0 else if (back) (if (h.kind.defiant || h.kind == Kind.BRIDGE) 3 else 1) else if (h.kind.defiant || h.kind == Kind.BRIDGE) 3 else 2 }
 
     /** For planning ahead: what gap [h] would leave if you do [holdFrom]..[holdTo] seconds from now. */
     fun foresee(h: Hazard, holdFrom: Float, holdTo: Float, speed: Float = 1f): Float {

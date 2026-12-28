@@ -1,6 +1,7 @@
 package com.uruj.unexplode
 
 import com.badlogic.gdx.Gdx
+import com.uruj.unexplode.sim.Kind
 
 /** Settings and records. Everything stays on the phone. */
 class Save {
@@ -20,6 +21,9 @@ class Save {
     var sharp: Int by I("sharp")
     /** The last runs, one line each, for the test report. */
     var log: String by S("log")
+    /** How often each kind was passed, up to 9, and how often in a row it has ended a run since. Help comes and goes with these. */
+    fun won(k: Kind) = read("won_$k") { p.getInteger("won_$k", 0) }; fun lost(k: Kind) = read("lost_$k") { p.getInteger("lost_$k", 0) }
+    fun tally(k: Kind, passed: Boolean) { val a = if (passed) minOf(9, won(k) + 1) else won(k); val b = if (passed) 0 else minOf(9, lost(k) + 1); if (a != won(k)) { now["won_$k"] = a; p.putInteger("won_$k", a) }; if (b != lost(k)) { now["lost_$k"] = b; p.putInteger("lost_$k", b) } }
     fun flush() = p.flush()
     private inner class L(val k: String) { operator fun getValue(t: Any?, q: Any?) = read(k) { p.getLong(k, 0L) }; operator fun setValue(t: Any?, q: Any?, v: Long) { now[k] = v; p.putLong(k, v) } }
     private inner class I(val k: String) { operator fun getValue(t: Any?, q: Any?) = read(k) { p.getInteger(k, 0) }; operator fun setValue(t: Any?, q: Any?, v: Int) { now[k] = v; p.putInteger(k, v) } }

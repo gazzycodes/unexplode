@@ -129,10 +129,13 @@ object Models {
 
     private fun core(h: Hazard, o: Pieces, r: Random) {
         val g = PI.toFloat() * (3f - sqrt(5f)); val n = 260; o.box[2] = -1f
-        for (i in 0 until n) { val y = 1f - 2f * (i + 0.5f) / n; val q = sqrt(1f - y * y); val a = g * i; val s = r.f(0.35f, 1.5f); o.put(cos(a) * q, y, sin(a) * q, 0f, s, s * r.f(0.3f, 1f), s, if (i % 5 == 0) 7 else 0, r.nextFloat(), r.f(1.0f, 1.10f), r.f(0.2f, 1.6f), 0f, r.f(-2f, 2f), 2, 1.2f) }
-        // the frame it hangs in: two legs and a ring over the street
-        for (e in intArrayOf(-1, 1)) for (j in 0 until 9) o.put(e * (Tuning.STREET - 0.6f - j * 0.0f), 3f + j * 6f, 0f, NEVER, 1.2f, 3.05f, 1.6f, 7, r.nextFloat(), mode = 3); for (e in intArrayOf(-1, 1)) o.put(e * (Tuning.STREET - 1.9f), 27f, -1.7f, NEVER, 0.12f, 27f, 0.12f, 3, 0.5f, mode = 3, extra = 1f)
-        for (i in 0 until 26) { val a = i / 26f * 6.283f; o.put(cos(a) * 12.5f, Tuning.CORE_Y + sin(a) * 12.5f, 0f, NEVER, 1.0f, 1.0f, 1.7f, 7, r.nextFloat(), mode = 3); o.put(cos(a) * 11.4f, Tuning.CORE_Y + sin(a) * 11.4f, -1.3f, NEVER, 0.35f, 0.35f, 0.2f, 3, 0.5f, mode = 3, extra = 1f) }
+        // a crust that swims in it and never leaves it: nothing flies about that you could take for the danger
+        for (i in 0 until n) { val y = 1f - 2f * (i + 0.5f) / n; val q = sqrt(1f - y * y); val a = g * i; val s = r.f(0.35f, 1.3f); o.put(cos(a) * q, y, sin(a) * q, 0f, s, s * r.f(0.3f, 1f), s, if (i % 5 == 0) 7 else 0, r.nextFloat(), r.f(0.90f, 0.96f), 0.6f, 0f, r.f(-2f, 2f), 2, 1.2f) }
+        // its rim: plates that ride on the very edge of it, before and behind
+        for (e in intArrayOf(-1, 1)) for (i in 0 until 40) { val a = i / 40f * 6.283f; o.put(cos(a), sin(a), e * 1f, 0f, 0.75f, 0.75f, 0.5f, 7, r.nextFloat(), 1f, 0.8f, 0f, 0f, 2) }
+        // the frame it hangs in, and the door you fly through: what may come down to its lintel is what may come down to you
+        for (e in intArrayOf(-1, 1)) for (j in 0 until 9) o.put(e * (Tuning.STREET - 0.6f), 3f + j * 6f, 0f, NEVER, 1.2f, 3.05f, 1.6f, 7, r.nextFloat(), mode = 3)
+        val top = Tuning.H + Tuning.R + 0.35f; for (z in intArrayOf(-1, 1)) { val d = z * h.half; o.put(0f, top, d, NEVER, 7.2f, 0.20f, 0.20f, 3, 0.5f, mode = 3, extra = 1.4f); for (e in intArrayOf(-1, 1)) { o.put(e * 7.0f, top / 2, d, NEVER, 0.20f, top / 2, 0.20f, 3, 0.5f, mode = 3, extra = 1.0f); o.put(e * 7.0f, 0.4f, d, NEVER, 0.8f, 0.4f, 0.8f, 7, r.nextFloat(), mode = 3) } }
         for (i in 0 until 12) { val a = r.f(0f, 6.283f); o.puff(cos(a) * 8f, Tuning.CORE_Y + sin(a) * 8f, 0f, r.f(0f, 0.3f), cos(a) * 24f, sin(a) * 24f, r.f(-14f, 14f), r.f(4f, 7f), r.f(1.2f, 2f), 0f, 1f, r.nextFloat()) }
     }
 

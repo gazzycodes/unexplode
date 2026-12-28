@@ -29,7 +29,7 @@ void place(float t, out vec3 p, out float a, out float w, out float loose) {
         p = vec3(vec2(0.0, FLY) + dir * (r + k * i_vel.x), i_home.z + h * i_vel.z); p.y = max(p.y, i_size.y * 0.6); loose = max(t - u_p.x, 0.0); w = i_vel.w * h * 0.09; }
     else if (mode > 2.5) { a = 0.0; p = i_home.xyz; if (loose > 0.0) { float air; fall(p, i_vel.xyz, loose, min(i_size.y, i_size.x), air); w = i_vel.w * air; } }
     else {                         // the shell of the core
-        a = 0.0; float r = ballR(t); vec3 dir = i_home.xyz; p = vec3(0.0, 36.0, 0.0) + dir * (r * i_vel.x + i_vel.y); p.y = max(p.y, i_size.y); loose = t; w = i_vel.w * t; }
+        a = 0.0; float r = ballR(t); vec3 dir = i_home.xyz; p = vec3(0.0, 36.0, 0.0) + dir * vec3(vec2(r * i_vel.x - i_vel.y), min(r, 8.5)); p.y = max(p.y, i_size.y); loose = t; w = i_vel.w * t; }
 }
 vec3 axis() { float s = i_more.z * 6.2831853; return normalize(vec3(sin(s * 7.0), cos(s * 5.0), sin(s * 3.0 + 1.0))); }
 // you flew right through it: all of it leaves along with you, away from your line

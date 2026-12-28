@@ -5,7 +5,7 @@ import com.uruj.unexplode.sim.Kind
 import com.uruj.unexplode.sim.Street
 
 /** What the play screen can show you. Everything drawn there by the game has a name here, and the guide explains each. */
-enum class Sign { SCORE, CHAIN, PAUSE, WAY, GRADE, FUEL, CORE_MARK, DRIVE, EDGE }
+enum class Sign { SCORE, CHAIN, PAUSE, WAY, GRADE, FUEL, CORE_MARK, DRIVE, EDGE, DOOR, PRACTICE }
 
 /**
  * The guide, topic by topic. Whatever is added to the game gets its place here in the same build: GuideTest fails when a danger, an event or a sign is in none of them.
@@ -22,6 +22,8 @@ enum class Topic(val group: Int, /** On its button. */ val label: String, val ti
     OVER(0, "Overdrive", "OVERDRIVE", "Close calls fill the gold line. When it is full, you smash through everything for a few seconds, and your fuel comes back.", listOf(Kind.TOWER), intArrayOf(1, 0), setOf(Sign.DRIVE), setOf(Ev.READY, Ev.OVER, Ev.SMASH, Ev.CALM)),
     SCREEN(0, "Screen", "THE SCREEN", "Blue bar: your fuel. The white mark on it: what the core will take. Gold line: overdrive.", listOf(Kind.TOWER, Kind.TRAIN), intArrayOf(1, 0), setOf(Sign.SCORE, Sign.CHAIN, Sign.PAUSE, Sign.WAY, Sign.FUEL, Sign.CORE_MARK, Sign.DRIVE)),
 
+    PRACTICE(0, "Practice", "PRACTICE", "Open any danger or end in this guide and press PRACTISE to play it alone. It starts easy, gets harder and never touches your best.", listOf(Kind.CORE), signs = setOf(Sign.PRACTICE)),
+
     TOWER(1, "Tower", "TOWER", "Hold until its edges turn gold. Then let go, and it comes down just behind you.", Kind.TOWER),
     WALL(1, "Wall", "WALL", "It has to blow open, so don't hold. Hold and it closes again. A blink just before you reach it makes the hole smaller, and that pays.", Kind.BRIDGE),
     TRAIN(1, "Train", "TRAIN", "Pass in front of it or behind it. Hold to pull it back. If it is already past you, don't touch, or it comes back into you.", Kind.TRAIN),
@@ -30,7 +32,7 @@ enum class Topic(val group: Int, /** On its button. */ val label: String, val ti
     ROAD(1, "Road", "ROAD", "Pass while the road hangs above you. Too early and it hits you going up, too late and it hits you coming down.", Kind.GEYSER),
     TURBINE(1, "Turbine", "TURBINE", "Pass between two blades. A short hold turns them back. Several in a row can also be the end of a district.", Kind.FAN),
 
-    CORE(2, "Core", "CORE", "Hold long, shrink the blast and fly under it. Bring enough fuel. Then let go, and it all blows up behind you.", Kind.CORE),
+    CORE(2, "Core", "CORE", "You fly through the door. Fire in the door kills you. Hold while the door is red, let go when it is gold, and it all blows up behind you.", listOf(Kind.CORE), signs = setOf(Sign.DOOR), about = Kind.CORE),
     AVENUE(2, "Avenue", "AVENUE", "Every house falls at once. They run on the same clock, so one long hold before the first one lifts them all.", Kind.AVENUE),
     VOID(2, "Void", "VOID", "It grows while you hold and shrinks when you let go. Save your holds for what would hit you on the way.", Kind.VOID);
 

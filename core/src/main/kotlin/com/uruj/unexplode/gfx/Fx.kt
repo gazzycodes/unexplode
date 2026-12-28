@@ -79,7 +79,7 @@ class Fx {
         if (back > 0.01f) { val l = sun[0] * 0.3f + sun[1] * 0.55f + sun[2] * 0.15f; val k = 0.85f * back; sun[0] += (l * 0.8f - sun[0]) * k; sun[1] += (l - sun[1]) * k; sun[2] += (l * 1.25f - sun[2]) * k; val n0 = neon[0]; neon[0] += (neon[2] - neon[0]) * k; neon[2] += (max(n0, 0.4f) - neon[2]) * k }
         if (coreT >= 0f) { coreT += dt * s.w.coerceAtLeast(0f); if (coreT > 3f) coreT = -1f }
         // the street blows up on its own as well
-        while (sceneZ < s.z + 230f) { sceneZ += 13f + r.nextFloat() * 22f; scenes += Scene(r.nextInt(), sceneZ, if (r.nextBoolean()) 1 else -1, 18f + r.nextFloat() * 30f) }
+        while (sceneZ < s.z + 230f) { sceneZ += 13f + r.nextFloat() * 22f; val e = s.end; if (e != null && (e.kind == Kind.CORE || e.kind == Kind.VOID) && sceneZ > e.z - 110f && sceneZ < e.z + 20f) continue /* nothing harmless flies about in front of what kills */; scenes += Scene(r.nextInt(), sceneZ, if (r.nextBoolean()) 1 else -1, 18f + r.nextFloat() * 30f) }
         for (q in scenes) { if (!q.live && q.z - s.z < q.near) q.live = true else if (q.live) q.t = max(0f, q.t + dt * w) }; scenes.removeAll { it.z < s.z - 40f }
         if (wreckT >= 0f) { wreckT += dt * w; if (wreckT <= 0f) { wreckT = -1f; ship = 1f; trailN = 0 } }
         // how the craft moves in the air it cuts

@@ -24,6 +24,8 @@ enum class Kind { TOWER, BRIDGE, TRAIN, SLAB, GEYSER, CORE, TEETH, FAN, AVENUE, 
     val falls get() = this == TOWER || this == AVENUE
     /** It lives against the clock of the city. */
     val defiant get() = this == TEETH || this == VOID
+    /** Its own rule, that needs more than one time to sink in. */
+    val asks get() = this == CORE || this == TEETH || this == FAN || this == AVENUE || this == VOID
     val ends get() = this == CORE || this == FAN || this == AVENUE || this == VOID }
 
 /** One explosion. Where all of it is depends on nothing but [t], its own time, so running [t] backwards puts it together again exactly. */
@@ -47,6 +49,8 @@ class Hazard(val kind: Kind, val z: Float, val side: Int, val seed: Int) {
     var last = false; var boss = false
     /** Seconds since you flew right through it, or below 0. */
     var smash = -1f
+    /** For how long you held while it was the next thing to come. */
+    var held = 0f
     /** Its next own time, when the city's clock runs at [w] for [dt]. */
     fun tick(t: Float, w: Float, dt: Float): Float = when (kind) {
         Kind.TEETH -> (t - w * (if (w < 0f) c else b) * dt).coerceIn(0f, 1f)
