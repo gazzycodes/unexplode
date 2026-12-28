@@ -6,9 +6,9 @@ import org.junit.Test
 
 /** Practice: one danger alone, from easy to hard. And the rule of the core, as the guide tells it. */
 class PracticeTest {
-    @Test fun everythingCanBePractised() { for (k in Kind.values()) { var beaten = 0; for (seed in 1L..6L) { val s = Sim(seed, 0, k, 0f, false); val b = Bot(seed, Bot.Habit.CHOOSER, 0f, 0f); val seen = HashSet<Kind>()
+    @Test fun everythingCanBePractised() { for (k in Kind.values()) { var beaten = 0; for (seed in 1L..6L) { val s = Sim(seed, 0, k, 0f, false); val b = Bot(seed, Bot.Habit.CHOOSER, 0f, 0f, k == Kind.SHARD); val seen = HashSet<Kind>()
         while (!s.dead && s.time < 40f) { for (h in s.hazards) if (h.live) seen += h.kind; s.press(b.finger(s)); s.step(); assertEquals("$k has overdrive", 0, s.overs); s.events.clear() }
-        assertTrue("$k shows $seen", if (k == Kind.VOID || k == Kind.TEETH || k == Kind.BRIDGE) seen - Kind.CORE == setOf(k, Kind.TOWER) else seen - Kind.CORE == setOf(k) - Kind.CORE); if (if (k.ends) s.district > 0 else s.grazes + s.wides > 5) beaten++; if (k.ends && s.district > 1) assertTrue(s.level >= 2f) }
+        assertTrue("$k shows $seen", if (k == Kind.VOID || k == Kind.TEETH || k == Kind.BRIDGE || k == Kind.SHARD) seen - Kind.CORE == setOf(k, Kind.TOWER) else seen - Kind.CORE == setOf(k) - Kind.CORE); if (if (k.ends) s.district > 0 else if (k == Kind.SHARD) s.shards > 0 else s.pasts + s.grazes + s.wides > 5) beaten++; if (k.ends && s.district > 1) assertTrue(s.level >= 2f) }
         assertTrue("$k can hardly be beaten: $beaten of 6", beaten >= 4) } }
     /** Somebody who knows only this: hold while it is red, let go when it is gold. And who takes [slow] seconds to do it. */
     private fun rule(k: Kind, l: Float, fuel: Float, slow: Float, seed: Long): Boolean { val s = Sim(seed, 0, k, l, false); val line = ArrayDeque<Boolean>(); var set = false

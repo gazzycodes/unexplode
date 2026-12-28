@@ -18,9 +18,12 @@ import kotlin.math.sqrt
  * TOWER falls across the road: be early. BRIDGE blocks the road until it has blown open: be late. TRAIN flies across: before or behind it.
  * SLAB drops from the sky: under it, or over it when it has landed. GEYSER throws a piece of road up: pass while it is over you.
  * TEETH don't obey you: they close while you hold and open when you let go. FAN turns over the road: pass between two blades.
+ * A SHARD is no danger: a piece of time that crosses your line and is gone before you get there. Pull it back into your way and it is yours.
  * A district ends with a CORE, with FANs, with an AVENUE where all the houses fall at once, or with a VOID, a core that feeds on your rewinding.
  */
-enum class Kind { TOWER, BRIDGE, TRAIN, SLAB, GEYSER, CORE, TEETH, FAN, AVENUE, VOID;
+enum class Kind { TOWER, BRIDGE, TRAIN, SLAB, GEYSER, CORE, TEETH, FAN, AVENUE, VOID, SHARD;
+    /** Something to win, not something that hits. */
+    val prize get() = this == SHARD
     val falls get() = this == TOWER || this == AVENUE
     /** It lives against the clock of the city. */
     val defiant get() = this == TEETH || this == VOID
@@ -51,6 +54,12 @@ class Hazard(val kind: Kind, val z: Float, val side: Int, val seed: Int) {
     var smash = -1f
     /** For how long you held while it was the next thing to come. */
     var held = 0f
+    /** It would have hit you if you had done nothing: whatever happens now is your doing. */
+    var red = false
+    /** The air it would have left all by itself, from the moment it went off. */
+    var alone = 99f
+    /** For how long letting go has been safe while you still held; and whether you let go right then. */
+    var safeFor = 0f; var snap = false
     /** Its next own time, when the city's clock runs at [w] for [dt]. */
     fun tick(t: Float, w: Float, dt: Float): Float = when (kind) {
         Kind.TEETH -> (t - w * (if (w < 0f) c else b) * dt).coerceIn(0f, 1f)
@@ -66,9 +75,10 @@ class Hazard(val kind: Kind, val z: Float, val side: Int, val seed: Int) {
     fun lean(t: Float): Float { if (t <= 0f) return 0f; val k = 1.6f / at; return min(REST, CRIT * (cosh(k * min(t, at * 2.2f)) - 1f) / (cosh(1.6f) - 1f)) }
     /** The free ring a bridge blows open. */
     fun hole(t: Float): Float = if (t <= a) 0f else b * (1f - exp(-c * (t - a)))
-    fun cx(t: Float): Float = when (kind) { Kind.TRAIN -> side * (a - b * t); else -> 0f }
+    fun cx(t: Float): Float = when (kind) { Kind.TRAIN, Kind.SHARD -> side * (a - b * t); else -> 0f }
     fun cy(t: Float): Float = when (kind) {
         Kind.TRAIN -> Tuning.H + 0.4f
+        Kind.SHARD -> Tuning.H + c * (t - at)
         Kind.SLAB -> max(thick / 2 + 0.4f, a - 0.5f * Tuning.G * t * t)
         Kind.GEYSER -> max(-thick, -thick + b * t - 0.5f * Tuning.G * t * t)
         else -> 0f
@@ -83,11 +93,24 @@ class Hazard(val kind: Kind, val z: Float, val side: Int, val seed: Int) {
         Kind.TEETH -> open(t) - Tuning.R
         Kind.FAN -> { val s = PI.toFloat() / 2f; var q = (turn(t) + PI.toFloat() / 2f) % s; if (q < 0f) q += s; val near = min(q, s - q); (Tuning.HUB - Tuning.H) * sin(near) - Tuning.WIDE - Tuning.R }
         Kind.CORE, Kind.VOID -> Tuning.CORE_Y - Tuning.H - ball(t) - Tuning.R
+        Kind.SHARD -> hypot(cx(t), cy(t) - Tuning.H) - Tuning.REACH
         else -> {
             val r = roll(t); val dx = -cx(t); val dy = Tuning.H - cy(t); val x = abs(dx * cos(r) + dy * sin(r)) - len / 2; val y = abs(-dx * sin(r) + dy * cos(r)) - thick / 2
             (if (x > 0f && y > 0f) hypot(x, y) else max(x, y)) - Tuning.R
         }
     }
+
+    /** The point of it that comes closest to you, across the street: that is where the spark jumps over. */
+    fun spot(t: Float, o: FloatArray) { val h = Tuning.H
+        when (kind) {
+            Kind.TOWER, Kind.AVENUE -> { val q = lean(t); val d = Tuning.STREET * sin(q) + h * cos(q); o[0] = side * (Tuning.STREET - d * sin(q)); o[1] = d * cos(q) }
+            Kind.BRIDGE -> { o[0] = side * hole(t) * 0.8f; o[1] = h + hole(t) * 0.6f }
+            Kind.TEETH -> { o[0] = side * open(t); o[1] = h }
+            Kind.FAN -> { val s = PI.toFloat() / 2f; var q = (turn(t) + s) % s; if (q < 0f) q += s; val off = if (q < s - q) q else q - s; val d = (Tuning.HUB - h) * cos(off); o[0] = d * sin(off); o[1] = Tuning.HUB - d * cos(off) }
+            Kind.CORE, Kind.VOID -> { o[0] = 0f; o[1] = Tuning.CORE_Y - ball(t) }
+            Kind.SHARD -> { o[0] = cx(t); o[1] = cy(t) }
+            else -> { val r = roll(t); val dx = -cx(t); val dy = h - cy(t); val x = (dx * cos(r) + dy * sin(r)).coerceIn(-len / 2, len / 2); val y = (-dx * sin(r) + dy * cos(r)).coerceIn(-thick / 2, thick / 2); o[0] = cx(t) + x * cos(r) - y * sin(r); o[1] = cy(t) + x * sin(r) + y * cos(r) }
+        } }
 
     companion object {
         /** The lean at which a tower touches your line. */

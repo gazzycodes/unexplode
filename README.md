@@ -13,3 +13,7 @@ Violet crystals don't obey you: they close while you hold. A chain of close call
 Every explosion is a formula of its own clock, so nothing is recorded to run it backwards. All sounds are made by `tools/make_audio.py`. Fonts: Unbounded and Chakra Petch (SIL Open Font License, see `assets/fonts/OFL.txt`).
 
 Play on a computer: `gradle :desktop:run`, then hold the mouse button or the space bar.
+
+## What pays
+
+Only what you did yourself. A danger that would have missed you anyway passes without a word. Whatever you held for pays by how close it came, and time slows only then, with a spark to the thing you escaped. Letting go in the moment the ring closes is a **snap**. **Time shards** cross your line too early: hold to pull them back into it.

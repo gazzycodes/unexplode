@@ -14,6 +14,7 @@ void pose(float t, out vec2 c, out float a) {
     else if (u_kind < 3.5) { c = vec2(0.0, max(u_thick * 0.5 + 0.4, u_p.x - 0.5 * G * t * t)); a = u_p.z * sin(t * 1.7); }
     else if (u_kind > 5.5 && u_kind < 6.5) { c = vec2(sign(i_home.x) * u_p.x * (1.0 - t), 0.0); }
     else if (u_kind > 6.5 && u_kind < 7.5) { c = vec2(0.0, HUB); a = u_p.x + u_p.y * t; }
+    else if (u_kind > 9.5 && u_kind < 10.5) { c = vec2(u_side * (u_p.x - u_p.y * t), FLY + u_p.z * (t - u_at)); a = u_side * t * 2.6; }
     else if (u_kind < 4.5) { c = vec2(0.0, max(-u_thick, -u_thick + u_p.y * t - 0.5 * G * t * t)); a = u_p.z * sin(t * 1.7); }
 }
 void fall(inout vec3 p, vec3 v, float d, float s, out float air) {
@@ -30,6 +31,11 @@ void place(float t, out vec3 p, out float a, out float w, out float loose) {
     else if (mode > 2.5) { a = 0.0; p = i_home.xyz; if (loose > 0.0) { float air; fall(p, i_vel.xyz, loose, min(i_size.y, i_size.x), air); w = i_vel.w * air; } }
     else {                         // the shell of the core
         a = 0.0; float r = ballR(t); vec3 dir = i_home.xyz; p = vec3(0.0, 36.0, 0.0) + dir * vec3(vec2(r * i_vel.x - i_vel.y), min(r, 8.5)); p.y = max(p.y, i_size.y); loose = t; w = i_vel.w * t; }
+}
+// what is harmless makes way for you: loose pieces stream round your line and never touch it
+void part(inout vec3 p, float loose) {
+    if (loose <= 0.0 || u_smash > 0.0 || u_kind > 97.5 && u_kind < 98.5 || i_more.x > 0.5 && i_more.x < 2.5) return;
+    float z = u_rel + p.z; float k = smoothstep(46.0, 16.0, z); vec2 o = p.xy - vec2(0.0, FLY + 1.5); float l = length(o) + 0.01; if (l < 11.0) { p.xy += o / l * (6.6 + 0.4 * l - l) * k; p.y = max(p.y, 0.15); }
 }
 vec3 axis() { float s = i_more.z * 6.2831853; return normalize(vec3(sin(s * 7.0), cos(s * 5.0), sin(s * 3.0 + 1.0))); }
 // you flew right through it: all of it leaves along with you, away from your line

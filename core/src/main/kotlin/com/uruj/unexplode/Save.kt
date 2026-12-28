@@ -13,6 +13,8 @@ class Save {
     /** One bit for every kind of explosion you have learnt, and what else was explained. */
     var known: Int by I("known"); var told: Int by I("told")
     var music: Boolean by B("music", true); var sound: Boolean by B("sound", true); var buzz: Boolean by B("buzz", true); var shake: Boolean by B("shake", true); var fps: Boolean by B("fps", false)
+    /** How often you let go right on time, up to 99: the first times are explained. */
+    var snaps: Int by I("snaps")
     /** How far you usually get, in hundredths of a level: good players start a little further on. */
     var skill: Int by I("skill")
     /** 90 when the phone runs more evenly at 90 pictures a second than at 120; and how often the game was opened. */

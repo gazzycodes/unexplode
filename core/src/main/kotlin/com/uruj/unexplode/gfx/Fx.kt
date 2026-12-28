@@ -27,6 +27,12 @@ class Fx {
     var raise = 0f
     var glow = 0f; private set          // light of a close call on the ship
     /** 1 while nothing can stop you; and how full that is before it goes off. */
+    /** The spark between you and what you are just getting away from: how bright, how close it was, and of what. */
+    var spark = 0f; private set; var sparkOf: Hazard? = null; private set; var sparkTier = 1; private set
+    /** The ring round you while you hold: how much longer, from 0 on; how clearly it is seen; and how fresh the gold is. */
+    var ring = 0f; private set; var ringOn = 0f; private set; var ringGold = 0f; private set; var ringPrize = false; private set
+    /** The ring that flies apart when you let go right on time, and the rush after it. */
+    var burst = -1f; private set; var rush = 0f; private set; var won = 0f; private set
     var over = 0f; private set; var full = 0f; private set; private var race = 0f
     val top = FloatArray(3); val lowC = FloatArray(3); val sun = FloatArray(3); val amb = FloatArray(3); val neon = FloatArray(3); private var hour = 0f
     class Wave { var x = 0f; var y = 0f; var z = 0f; var r = 0f; var k = 0f; var grow = 0f }
@@ -39,7 +45,7 @@ class Fx {
     var wreckT = -1f; var wreckZ = 0f; private set
     var coreT = -1f; private set; var coreZ = 0f; private set          // the core that went off behind you
 
-    fun reset(s: Sim) { shake = 0f; flash = 0f; scenes.clear(); sceneZ = 40f; trailN = 0; ship = 1f; grey = 0f; coreT = -1f; back = 0f; sweep = 2f; shocks.forEach { it.k = 0f }; hour = s.district.toFloat(); wreckT = -1f; colours(hour); low = 0f; glow = 0f; over = 0f; full = 0f; race = 0f }
+    fun reset(s: Sim) { shake = 0f; flash = 0f; scenes.clear(); sceneZ = 40f; trailN = 0; ship = 1f; grey = 0f; coreT = -1f; back = 0f; sweep = 2f; shocks.forEach { it.k = 0f }; hour = s.district.toFloat(); wreckT = -1f; colours(hour); low = 0f; glow = 0f; over = 0f; full = 0f; race = 0f; spark = 0f; sparkOf = null; ringOn = 0f; burst = -1f; rush = 0f; won = 0f }
 
     private fun colours(h: Float) {
         val i = h.toInt(); val f = h - i; val a = HOURS[i % HOURS.size]; val b = HOURS[(i + 1) % HOURS.size]; val k = f * f * (3 - 2 * f)
@@ -53,7 +59,9 @@ class Fx {
             Ev.BLOW -> { val h = e.h!!; shake = max(shake, 0.55f); if (h.kind == Kind.TEETH) light(0.08f, 0xA040FF) else if (h.kind != Kind.CORE) light(0.10f, 0xFF7A30); shock(if (h.kind == Kind.BRIDGE || h.kind == Kind.TEETH || h.kind == Kind.FAN) 0f else h.side * 10f, Tuning.H, h.z, 0.55f, 0.55f) }
             Ev.HOLD -> { sweep = 0f; kick = -1f }
             Ev.LET -> { shake = max(shake, 0.35f + min(0.6f, e.k)); kick = 1f; light(0.06f + 0.10f * min(1f, e.k), 0xFFA050) }
-            Ev.GRAZE -> { val t = e.h!!.grade; shake = max(shake, if (t == 0) 1.1f else if (t == 1) 0.7f else 0.3f); if (t < 2) { light(if (t == 0) 0.32f else 0.14f, 0xC8F4FF); shock(0f, shipY, s.z + 2f, if (t == 0) 1.2f else 0.7f, 1.7f) }; glow = if (t == 0) 1.6f else 1f }
+            Ev.GRAZE -> { val t = e.h!!.grade; shake = max(shake, if (t == 0) 1.1f else if (t == 1) 0.7f else 0.3f); if (t < 2) { light(if (t == 0) 0.32f else 0.14f, 0xC8F4FF); shock(0f, shipY, s.z + 2f, if (t == 0) 1.2f else 0.7f, 1.7f) }; glow = if (t == 0) 1.6f else 1f; spark = if (t == 2) 0.6f else 1f; sparkOf = e.h; sparkTier = t }
+            Ev.SNAP -> { shake = max(shake, 1.2f); kick = 1.6f; burst = 0f; light(0.26f, 0xFFD070); shock(0f, shipY, s.z + 3f, 1.4f, 2.4f); glow = 1.6f }
+            Ev.SHARD -> { shake = max(shake, 0.8f); light(0.34f, 0x80E8FF); shock(0f, shipY, s.z + 1f, 1.3f, 1.5f); won = 1f; glow = 1.8f }
             Ev.DIE -> { ship = 0f; wreckT = 0f; wreckZ = s.z; shake = 2.2f; light(0.9f, 0xFFB070); shock(0f, shipY, s.z, 1.6f, 1.1f) }
             Ev.BOOM -> { shake = 2.6f; light(1.3f, 0xFFE2B0); coreT = 0f; coreZ = e.h!!.z; for (i in 0..2) shock(0f, shipY + 8f * i, s.z + 4f + 20f * i, 1.1f, 0.9f + 0.3f * i)
                 // the whole street goes with it, front after front, just ahead of you
@@ -68,9 +76,13 @@ class Fx {
     fun update(s: Sim, real: Float, dt: Float, w: Float) {
         time += real; val d = exp(-real * 7f); shake *= exp(-real * 4.2f); flash *= exp(-real * 8f); kick *= exp(-real * 7f); glow *= exp(-real * 3.5f)
         back += ((if (s.back) 1f else 0f) - back) * (1f - exp(-real * (if (s.back) 36f else 22f))); if (s.back) sweep += real * 4.2f else sweep = max(sweep, 2f)
+        val b0 = s.brush; if (b0 != null) { sparkOf = b0; sparkTier = s.tier(min(b0.minGap, b0.gap(b0.t))).coerceAtMost(2); spark += (1f - spark) * (1f - exp(-real * 22f)) } else spark *= exp(-real * 5f)
+        val lure = if (s.foe == null && s.back) s.prize() else null; val gold = s.back && (s.foe != null && s.foeAir >= 0f || lure != null && s.foresee(lure, 9f, 9f) < 0f); val left = if (lure != null) s.wait(lure) else s.need; val see = s.back && !s.dead && s.over <= 0f && (gold || left < 1.2f)
+        ringPrize = lure != null; if (see) { val to = if (gold) 0f else left; ring = if (ringOn < 0.05f) to else ring + (to - ring) * (1f - exp(-real * 30f)) }; ringOn += ((if (see) (if (gold && ringGold > 0.5f) 0.25f else 1f) else 0f) - ringOn) * (1f - exp(-real * 16f)); ringGold = if (see && gold) ringGold + dt else 0f
+        if (burst >= 0f) { burst += real; if (burst > 0.6f) burst = -1f }; rush += ((if (s.rush > 0f) 1f else 0f) - rush) * (1f - exp(-real * 14f)); won *= exp(-real * 3f)
         for (q in shocks) if (q.k > 0f) { q.r += q.grow * real; q.k -= real * 1.9f; if (q.k < 0f) q.k = 0f }
         low += ((if (s.fuel < 0.22f && !s.dead) 0.45f + 0.35f * sin(time * 9f) else 0f) - low) * (1f - exp(-real * 9f))
-        grey += ((if (s.dead) 0.55f else 0f) - grey) * (1f - d); over += ((if (s.over > 0f) 1f else 0f) - over) * (1f - exp(-real * 9f)); full += ((if (s.drive >= 1f && !s.dead) 1f else 0f) - full) * (1f - exp(-real * 5f)); fringe = 0.004f + 0.022f * back + 0.02f * flash + 0.03f * max(over, min(1f, s.ride))
+        grey += ((if (s.dead) 0.55f else 0f) - grey) * (1f - d); over += ((if (s.over > 0f) 1f else 0f) - over) * (1f - exp(-real * 9f)); full += ((if (s.drive >= 1f && !s.dead) 1f else 0f) - full) * (1f - exp(-real * 5f)); fringe = 0.004f + 0.022f * back + 0.02f * flash + 0.03f * max(max(over, 0.8f * rush), min(1f, s.ride))
         val to = s.district.toFloat() - min(1f, s.ride / 2.4f); if (hour < to) hour = min(to, hour + real * 0.6f)
         // while nothing can stop you, the day races past
         race = if (s.over > 0f) race + real * 1.25f else if (race > 0.01f) { val home = kotlin.math.ceil(race / HOURS.size) * HOURS.size; race += real * 5f; if (race >= home) 0f else race } else 0f
@@ -94,7 +106,7 @@ class Fx {
 
     fun camera(s: Sim, real: Float) {
         val q = if (shakeOn) shake * shake * 0.42f else 0f; val a = time * 47f
-        val fast = max(min(1f, s.ride), over); val f = 76f + 9f * back + 16f * fast + 5f * min(1.4f, (s.v - Tuning.V0) / 40f) - 2f * kick; fov += (f - fov) * (1f - exp(-real * 7f))
+        val fast = max(max(min(1f, s.ride), over), 0.75f * rush); val f = 76f + 9f * back + 16f * fast + 5f * min(1.4f, (s.v - Tuning.V0) / 40f) - 2f * kick; fov += (f - fov) * (1f - exp(-real * 7f))
         ex = shipX * 0.35f + q * sin(a) ; ey = Tuning.H + 4.6f + q * sin(a * 1.31f + 1f) - 0.8f * fast; ez = -(13.5f - 2.2f * back + 3.5f * fast); tx = shipX * 0.15f + q * 0.8f * sin(a * 0.83f + 2f); ty = Tuning.H + 5.4f + q * 0.8f * sin(a * 1.13f)
         ty -= 8.5f * raise
         roll = -shipX * 1.6f + q * 2.2f * sin(a * 0.71f)

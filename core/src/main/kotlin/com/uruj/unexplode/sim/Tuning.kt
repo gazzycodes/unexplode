@@ -20,6 +20,18 @@ object Tuning {
     val PAY = intArrayOf(60, 25, 10)
     /** What a close call adds to the overdrive, how long that lasts, and how fast you are in it. */
     val CHARGE = floatArrayOf(0.22f, 0.13f, 0.03f)
+    /** Letting go within this many seconds after it has become safe is a snap; whoever is a blink too early is held for that blink. */
+    fun snap(l: Float) = 0.13f - 0.05f * up(l, 1f, 9f)
+    fun grace(l: Float) = 0.045f + 0.075f * (1f - up(l, 0f, 1.6f))
+    /** How many of the things on a street want you to hold. */
+    fun holds(l: Float) = 0.58f + 0.24f * up(l, 0.5f, 2.5f)
+    const val SNAP_PAY = 40; const val SNAP_FUEL = 0.10f; const val SNAP_DRIVE = 0.10f
+    /** After a snap everything rushes for a moment. */
+    const val RUSH = 0.42f; const val RUSH_PACE = 1.55f
+    /** A shard is yours when it is this near; what it pays, and what it adds to the overdrive. */
+    const val REACH = 2.6f; const val SHARD_PAY = 120; const val SHARD_DRIVE = 0.34f
+    /** By how many metres you must have changed how something passes, before it counts as yours. */
+    const val MOVED = 0.6f
     const val OVER = 4.0f; const val OVER_PACE = 1.55f; const val SMASH = 45
     const val MOST_NERVE = 20
     /** Falling things fall slowly: they are as big as houses. */

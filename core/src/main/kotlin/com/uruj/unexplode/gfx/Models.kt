@@ -39,7 +39,7 @@ object Models {
     private const val NEVER = 999f
     private val C16 = cosh(1.6f) - 1f
 
-    fun build(h: Hazard, o: Pieces) { o.clear(); val r = Random(h.seed.toLong()); when (h.kind) { Kind.TOWER, Kind.AVENUE -> tower(h, o, r); Kind.BRIDGE -> bridge(h, o, r); Kind.TRAIN -> train(h, o, r); Kind.SLAB -> slab(h, o, r); Kind.GEYSER -> geyser(h, o, r); Kind.CORE, Kind.VOID -> core(h, o, r); Kind.TEETH -> teeth(h, o, r); Kind.FAN -> fan(h, o, r) } }
+    fun build(h: Hazard, o: Pieces) { o.clear(); val r = Random(h.seed.toLong()); when (h.kind) { Kind.TOWER, Kind.AVENUE -> tower(h, o, r); Kind.BRIDGE -> bridge(h, o, r); Kind.TRAIN -> train(h, o, r); Kind.SLAB -> slab(h, o, r); Kind.GEYSER -> geyser(h, o, r); Kind.CORE, Kind.VOID -> core(h, o, r); Kind.TEETH -> teeth(h, o, r); Kind.FAN -> fan(h, o, r); Kind.SHARD -> shard(o, r) } }
     private fun Random.f(a: Float, b: Float) = a + (b - a) * nextFloat()
 
     /** When a tower has tipped as far as [q]. */
@@ -147,6 +147,12 @@ object Models {
             // the seam in the front they come out of
             o.put(s * (Tuning.STREET - 0.1f), 11f, 0f, NEVER, 0.9f, 11.4f, 3.2f, 7, r.nextFloat(), mode = 3); for (e in intArrayOf(-1, 1)) o.put(s * (Tuning.STREET - 1.05f), 11f, e * 3.0f, NEVER, 0.10f, 11.4f, 0.16f, 3, r.nextFloat(), mode = 3, extra = 0.7f)
         }
+    }
+
+    /** A piece of time: a star of light that turns, with splinters of glass around it. */
+    private fun shard(o: Pieces, r: Random) {
+        o.box[2] = -1f; for (k in 0..2) { val l = if (k == 0) 1.7f else 0.85f; o.put(0f, 0f, 0f, NEVER, if (k == 1) l else 0.06f, if (k == 0) l else 0.06f, if (k == 2) l else 0.06f, 3, r.nextFloat(), extra = 1f) }
+        for (i in 0 until 7) { val a = i / 7f * 6.283f; val d = r.f(1.0f, 1.6f); o.put(cos(a) * d, sin(a) * d, r.f(-0.7f, 0.7f), NEVER, r.f(0.03f, 0.08f), r.f(0.03f, 0.08f), r.f(0.03f, 0.08f), if (i % 2 == 0) 3 else 2, r.nextFloat(), extra = 0.7f) }
     }
 
     /** A turbine that broke loose: four blades on a hub over the road. */

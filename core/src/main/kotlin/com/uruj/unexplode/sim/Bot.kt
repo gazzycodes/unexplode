@@ -3,7 +3,7 @@ package com.uruj.unexplode.sim
 import java.util.Random
 
 /** Players of straw. Each has one habit, a slow eye and an unsteady finger. */
-class Bot(seed: Long, val habit: Habit, /** Seconds by which its eye misjudges when something arrives. */ val blur: Float = 0.06f, val delay: Float = 0.18f) {
+class Bot(seed: Long, val habit: Habit,  /** Seconds by which its eye misjudges when something arrives. */ val blur: Float = 0.06f, val delay: Float = 0.18f, /** Goes for shards, and for the moment when letting go is just safe. */ val greedy: Boolean = false) {
     enum class Habit { NEVER, ALWAYS, MASHER, PANIC, SAFE, DARING, CHOOSER }
     private val r = Random(seed * 31 + habit.ordinal); private var n = 0; private var on = false; private var flip = 0f
     private val eye = HashMap<Hazard, Float>(); private val line = ArrayDeque<Boolean>()
@@ -22,14 +22,16 @@ class Bot(seed: Long, val habit: Habit, /** Seconds by which its eye misjudges w
             Habit.MASHER -> { flip -= 4 * Tuning.DT; if (flip <= 0f) { flip = 0.08f + r.nextFloat() * 0.4f; return !on }; return on }
             else -> {}
         }
-        val live = s.hazards.filter { !it.done && it.live && it.z + it.half > s.z }; if (live.isEmpty()) return false
+        val all = s.hazards.filter { !it.done && it.live && it.z + it.half > s.z }; val live = all.filter { !it.kind.prize }; val lure = if (greedy) all.firstOrNull { it.kind.prize && it.z > s.z } else null; if (live.isEmpty() && lure == null) return false
         if (habit == Habit.PANIC) return live.any { s.foresee(it, 9f, 9f) + err(it, s) < 1.5f && !it.kind.defiant }          // holds as long as anything looks as if it would hit
-        val aim = if (habit == Habit.SAFE) 8f else if (habit == Habit.DARING) 1.6f else if (s.fuel > 0.7f) 3.2f else 2.4f
+        if (greedy && s.back && s.foe != null) { val n = s.need + err(s.foe!!, s) * 0.02f; if (n < 0.5f) return n > 0.06f }
+        val aim = if (greedy) 1.2f else if (habit == Habit.SAFE) 8f else if (habit == Habit.DARING) 1.6f else if (s.fuel > 0.7f) 3.2f else 2.4f
         val seen = live.take(4); var best = -1e9f; var act = false
         for (from in STARTS) for (len in LENGTHS) {
             if (len == 0f && from > 0f) continue; if (len * s.burn > s.fuel + 0.03f) continue
             var v = -len * (if (habit == Habit.SAFE) 0.2f else 1.6f) - from * 0.02f
-            for (h in seen) { val g = s.foresee(h, from, from + len) + err(h, s); v += if (g < 0.35f) -100f + g else if (h.kind == Kind.CORE || h.kind == Kind.VOID) 0f else if (g < aim) -(aim - g) * 0.7f else if (habit == Habit.SAFE) 0f else -minOf(g - aim, 6f) * 0.55f }
+            if (lure != null && s.fuel > 0.45f && s.foresee(lure, from, from + len) + err(lure, s) * 0.5f < -0.5f) v += 3f
+            for (h in seen) { val g = s.foresee(h, from, from + len) + err(h, s); v += if (g < 0.35f) -100f + g else if (h.kind == Kind.CORE || h.kind == Kind.VOID) 0f else if (g < aim) -(aim - g) * 0.7f else if (habit == Habit.SAFE) 0f else if (!h.red && kotlin.math.abs(g - h.alone) < Tuning.MOVED) 0f else -minOf(g - aim, 6f) * 0.55f }
             if (v > best) { best = v; act = from == 0f && len > 0f }
         }
         return act
