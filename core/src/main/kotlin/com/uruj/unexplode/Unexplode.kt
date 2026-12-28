@@ -122,8 +122,8 @@ open class Unexplode(private val platform: Platform) : ApplicationAdapter() {
         press = 0; if (mode != Mode.PLAY || sim.dead) return 1f
         if (sim.armed != null) { press = 2; tell = "LET GO!"; tellFor = 0.2f; return 0.25f }
         // a shard has to be seen flying past before anyone believes that it can be had
-        val gift = sim.prize(); if (gift != null && help(Kind.SHARD) > 0 && (sim.foe == null || sim.back)) { lesson = Kind.SHARD; val s = (gift.z - sim.z) / sim.v; val mine = sim.foresee(gift, 9f, 9f) < -0.4f
-            if (sim.back) { if (mine) { press = 2; return 0.08f }; return 0.7f }; if (mine) return 0.8f; if (gift.t > gift.at + 0.12f && s > 0.25f && sim.wait(gift) < 1.2f) { sim.gift(0.5f); press = 1; return 0.03f }; return if (s > 0.25f) 0.6f else 1f }
+        val gift = sim.prize(); if (gift != null && help(Kind.SHARD) > 0 && (sim.foe == null || sim.foeAir > 0.3f) && (!sim.back || pulled === gift)) { lesson = Kind.SHARD; val s = (gift.z - sim.z) / sim.v; val mine = sim.foresee(gift, 9f, 9f) < -0.4f
+            if (sim.back) { if (mine) { press = 2; return 0.08f }; return 0.7f }; if (mine) return 0.8f; if (gift.t > gift.at + 0.12f && s > 0.25f && sim.wait(gift) < 1.2f) { sim.gift(0.5f); pulled = gift; press = 1; return 0.03f }; return if (s > 0.25f) 0.6f else 1f }
         val h = sim.next() ?: return 1f; val end = sim.end; val fresh = { k: Kind -> help(k) > 0 }
         // the end of a district is one thing, even when it begins with others
         if (h.boss && end != null && end.kind == Kind.VOID && fresh(Kind.VOID)) { lesson = Kind.VOID; if (h.live && fresh(h.kind).not()) return if (h.kind == Kind.VOID && sim.back) { press = 2; 0.15f } else 0.75f }
@@ -142,7 +142,7 @@ open class Unexplode(private val platform: Platform) : ApplicationAdapter() {
         if (free < 0.5f && h.t > ripe * 0.6f) { if (h.t > ripe) { press = 1; return 0.03f }; return 0.5f }
         return if (s < 0.9f) 0.45f else 0.7f
     }
-    private var shut = false; private var ringing = false
+    private var shut = false; private var ringing = false; private var pulled: Hazard? = null
     /** How much help a kind gets: 2 the full lesson, with time standing still; 1 only the words. The ends of a district are helped until they have been beaten three times, and whatever ends two runs in a row is explained again. */
     private fun help(k: Kind) = if (save.known and (1 shl k.ordinal) == 0 || save.lost(k) >= 2) 2 else if (k.asks && save.won(k) < 3) (if (save.won(k) == 0) 2 else 1) else 0
     /** The big word of a lesson: 1 HOLD, 2 LET GO. It stands until it is really time for another one, whatever the finger does in between, so it never flickers. */
@@ -377,7 +377,7 @@ open class Unexplode(private val platform: Platform) : ApplicationAdapter() {
         if (!sim.dead) gauge(y + 460f * u, bw - 80f * u, 62f * u)
         words(max(ui.h * 0.40f, y + (if (has(Sign.DRIVE) || has(Sign.FUEL)) 860f else 730f) * u), ui.top - 350f * u)
         ui.panel(x, y - 58f * u, bw, 478f * u, 16f * u, 0.03f, 0.04f, 0.09f, 0.80f); ui.para(t.line, ui.mid, x + 44f * u, y + 252f * u, bw - 88f * u, 220f * u, 1f, 0.95f, 0.88f, 1f, 0.92f)
-        if (sim.ride <= 0f && sim.over <= 0f && !(t == Topic.OVER && (sim.overs > 0 || !sim.back))) { // what the finger does: a word, and the finger itself
+        if (sim.ride <= 0f && sim.over <= 0f && !(t == Topic.OVER && (sim.overs > 0 || !sim.back || !(if (yours) finger else sim.shows)))) { // what the finger does: a word, and the finger itself
             val on = if (yours) finger else sim.shows; val word = if (on) "HOLDING" else "LETTING GO"; val k = 0.8f; val w = ui.width(word, ui.big) * k; val r = (if (on) 30f else 38f) * u; val cy = y + 392f * u - ui.big.capHeight * k / 2; val cx = (ui.w - w) / 2 - 62f * u
             ui.panel(cx - r, cy - r, 2 * r, 2 * r, r, if (on) 0.45f else 0.03f, if (on) 0.92f else 0.04f, if (on) 1f else 0.09f, if (on) 1f else 0.5f, if (on) 1f else 1f, if (on) 1f else 0.66f, if (on) 1f else 0.25f, 1f, 5f * u, glow = (if (on) 22f else 0f) * u)
             ui.center(word, ui.big, y + 392f * u, if (on) 0.45f else 1f, if (on) 0.92f else 0.66f, if (on) 1f else 0.25f, 1f, k) }
