@@ -1,0 +1,169 @@
+12-29 07:34:18.197  2244  4019 D libEGL  : Emulator has host GPU support, qemu.gles is set to 1.
+12-29 07:34:18.285  2244  4019 D libEGL  : loaded /vendor/lib64/egl/libEGL_emulation.so
+12-29 07:34:18.310  2244  4019 D libEGL  : loaded /vendor/lib64/egl/libGLESv1_CM_emulation.so
+12-29 07:34:18.330  2244  4019 D libEGL  : loaded /vendor/lib64/egl/libGLESv2_emulation.so
+12-29 07:34:20.099  4267  4283 D libEGL  : Emulator has host GPU support, qemu.gles is set to 1.
+12-29 07:34:20.157  4267  4283 D libEGL  : loaded /vendor/lib64/egl/libEGL_emulation.so
+12-29 07:34:20.157  4267  4283 D libEGL  : loaded /vendor/lib64/egl/libGLESv1_CM_emulation.so
+12-29 07:34:20.158  4267  4283 D libEGL  : loaded /vendor/lib64/egl/libGLESv2_emulation.so
+12-29 07:34:21.910  4412  4471 D libEGL  : Emulator has host GPU support, qemu.gles is set to 1.
+12-29 07:34:21.927  4412  4471 D libEGL  : loaded /vendor/lib64/egl/libEGL_emulation.so
+12-29 07:34:21.928  4412  4471 D libEGL  : loaded /vendor/lib64/egl/libGLESv1_CM_emulation.so
+12-29 07:34:21.931  4412  4471 D libEGL  : loaded /vendor/lib64/egl/libGLESv2_emulation.so
+12-29 07:34:22.112  4412  4412 I Unexplode: GW step window
+12-29 07:34:22.521  4412  4485 I Unexplode: GW step save
+12-29 07:34:22.592  4412  4485 I Unexplode: GW step shaders
+12-29 07:34:24.474  4412  4485 I Unexplode: GW step words
+12-29 07:34:24.542  4412  4485 I Unexplode: GW step sound
+12-29 07:34:26.039  4412  4485 I Unexplode: GW step first picture
+12-29 07:34:26.080  4412  4485 I Unexplode: GW started best=0 runs=0 rules=1
+12-29 07:34:26.213  4803  4838 D libEGL  : Emulator has host GPU support, qemu.gles is set to 1.
+12-29 07:34:31.272  4803  4838 D libEGL  : loaded /vendor/lib64/egl/libEGL_emulation.so
+12-29 07:34:31.272  4803  4838 D libEGL  : loaded /vendor/lib64/egl/libGLESv1_CM_emulation.so
+12-29 07:34:31.273  4803  4838 D libEGL  : loaded /vendor/lib64/egl/libGLESv2_emulation.so
+12-29 07:34:34.604  4412  4485 I Unexplode: GW scene title
+12-29 07:34:35.768  4412  4485 I Unexplode: GW open and drawing
+12-29 07:34:39.715  4412  4485 I Unexplode: GW scene settings
+12-29 07:34:42.959  4412  4485 I Unexplode: GW scene menu
+12-29 07:34:45.188  4412  4485 I Unexplode: GW scene topics
+12-29 07:34:47.321  4412  4485 I Unexplode: GW scene guide_hold
+12-29 07:34:52.371  5820  5855 D libEGL  : Emulator has host GPU support, qemu.gles is set to 1.
+12-29 07:34:52.398  5820  5855 D libEGL  : loaded /vendor/lib64/egl/libEGL_emulation.so
+12-29 07:34:52.398  5820  5855 D libEGL  : loaded /vendor/lib64/egl/libGLESv1_CM_emulation.so
+12-29 07:34:52.399  5820  5855 D libEGL  : loaded /vendor/lib64/egl/libGLESv2_emulation.so
+12-29 07:34:56.476  4412  4485 I Unexplode: GW scene guide_fuel
+12-29 07:34:58.492  4412  4485 I Unexplode: GW scene guide_edges
+12-29 07:35:00.588  4412  4485 I Unexplode: GW scene guide_debris
+12-29 07:35:05.571  4412  4485 I Unexplode: GW scene guide_grades
+12-29 07:35:13.298  4412  4485 I Unexplode: GW scene guide_snap
+12-29 07:35:20.530  4412  4485 I Unexplode: GW scene guide_chain
+12-29 07:35:22.446  4412  4485 I Unexplode: GW scene guide_score
+12-29 07:35:24.460  4412  4485 I Unexplode: GW scene guide_district
+12-29 07:35:36.583  4412  4485 I Unexplode: GW scene guide_over
+12-29 07:35:38.287  4412  4485 I Unexplode: GW scene guide_screen
+12-29 07:35:40.188  4412  4485 I Unexplode: GW scene guide_practice
+12-29 07:35:42.408  4412  4485 I Unexplode: GW scene guide_tower
+12-29 07:35:44.548  4412  4485 I Unexplode: GW scene guide_wall
+12-29 07:35:46.606  4412  4485 I Unexplode: GW scene guide_train
+12-29 07:35:48.676  4412  4485 I Unexplode: GW scene guide_crystals
+12-29 07:35:51.424  4412  4485 I Unexplode: GW scene guide_roof
+12-29 07:35:53.361  4412  4485 I Unexplode: GW scene guide_road
+12-29 07:35:55.150  4412  4485 I Unexplode: GW scene guide_shard
+12-29 07:35:57.275  4412  4485 I Unexplode: GW scene guide_turbine
+12-29 07:35:59.282  4412  4485 I Unexplode: GW scene guide_core
+12-29 07:36:01.345  4412  4485 I Unexplode: GW scene guide_avenue
+12-29 07:36:03.433  4412  4485 I Unexplode: GW scene guide_void
+12-29 07:36:05.757  4412  4485 I Unexplode: GW scene topics_again
+12-29 07:36:07.416  4412  4485 I Unexplode: GW scene core_page
+12-29 07:36:09.291  4412  4485 I Unexplode: GW practice CORE
+12-29 07:36:09.436  4412  4485 I Unexplode: GW scene practice
+12-29 07:36:17.801  6955  6983 D libEGL  : Emulator has host GPU support, qemu.gles is set to 1.
+12-29 07:36:18.352  6955  6983 D libEGL  : loaded /vendor/lib64/egl/libEGL_emulation.so
+12-29 07:36:18.353  6955  6983 D libEGL  : loaded /vendor/lib64/egl/libGLESv1_CM_emulation.so
+12-29 07:36:18.365  6955  6983 D libEGL  : loaded /vendor/lib64/egl/libGLESv2_emulation.so
+12-29 07:36:31.542  4412  4485 I Unexplode: GW practice over CORE beaten 0
+12-29 07:36:31.765  4412  4485 I Unexplode: GW scene core_got_you
+12-29 07:36:33.996  4412  4485 I Unexplode: GW scene void
+12-29 07:36:36.354  4412  4485 I Unexplode: GW scene back
+12-29 07:36:36.970  4412  4485 I Unexplode: GW run started seed=176136858640 known=0
+12-29 07:36:45.862  4412  4485 I Unexplode: GW scene lesson
+12-29 07:36:47.913  4412  4485 I Unexplode: GW scene paused
+12-29 07:36:50.711  4412  4485 I Unexplode: GW run started seed=41 known=2047
+12-29 07:36:50.915  4412  4485 I Unexplode: GW scene run_1_1
+12-29 07:36:54.999  4412  4485 I Unexplode: GW scene run_1_2
+12-29 07:36:59.213  4412  4485 I Unexplode: GW scene run_1_3
+12-29 07:37:03.443  4412  4485 I Unexplode: GW scene run_1_4
+12-29 07:37:50.798  4412  4485 I Unexplode: GW sharpness 0.68 capped=false fps=5.153811
+12-29 07:38:07.464  4412  4485 I Unexplode: GW scene boom_1
+12-29 07:38:09.624  4412  4485 I Unexplode: GW scene next_1
+12-29 07:38:27.071  4412  4485 I Unexplode: GW sharpness 0.66 capped=false fps=5.1858935
+12-29 07:38:39.567  4412  4485 I Unexplode: GW result 26s 1719m score 9861 TOWER at 2.03 of 0.95 fuel 1.00 cores 1 nerve 15 graze 0/6/2 wide 0 alone 2 snap 7 shard 1 level 3.2 over 1 fps 5 low 5 of 60 sharp 0.66 heat 0 best=9861
+12-29 07:38:39.795  4412  4485 I Unexplode: GW scene result_1
+12-29 07:38:43.656  4412  4485 I Unexplode: GW run started seed=42 known=2047
+12-29 07:38:43.931  4412  4485 I Unexplode: GW scene run_2_1
+12-29 07:38:47.989  4412  4485 I Unexplode: GW scene run_2_2
+12-29 07:38:52.078  4412  4485 I Unexplode: GW scene run_2_3
+12-29 07:38:56.049  4412  4485 I Unexplode: GW scene run_2_4
+12-29 07:39:38.830  4412  4485 I Unexplode: GW scene boom_2
+12-29 07:39:40.919  4412  4485 I Unexplode: GW scene next_2
+12-29 07:40:05.627  4412  4485 I Unexplode: GW result 22s 1491m score 2231 TOWER at 1.98 of 1.07 fuel 1.00 cores 1 nerve 7 graze 0/2/3 wide 0 alone 3 snap 3 shard 0 level 4.4 over 0 fps 6 low 5 of 60 sharp 0.66 heat 0 best=9861
+12-29 07:40:05.852  4412  4485 I Unexplode: GW scene result_2
+12-29 07:40:09.601  4412  4485 I Unexplode: GW run started seed=43 known=2047
+12-29 07:40:09.926  4412  4485 I Unexplode: GW scene run_3_1
+12-29 07:40:14.044  4412  4485 I Unexplode: GW scene run_3_2
+12-29 07:40:18.035  4412  4485 I Unexplode: GW scene run_3_3
+12-29 07:40:22.068  4412  4485 I Unexplode: GW scene run_3_4
+12-29 07:41:06.355  4412  4485 I Unexplode: GW scene boom_3
+12-29 07:41:08.475  4412  4485 I Unexplode: GW scene next_3
+12-29 07:41:41.110  4412  4485 I Unexplode: GW result 23s 1920m score 12207 TRAIN at 2.32 of 1.10 fuel 1.00 cores 1 nerve 14 graze 1/4/5 wide 0 alone 2 snap 5 shard 1 level 5.9 over 1 fps 5 low 5 of 60 sharp 0.66 heat 0 best=12207
+12-29 07:41:41.454  4412  4485 I Unexplode: GW scene result_3
+12-29 07:41:45.414  4412  4485 I Unexplode: GW run started seed=484602597270 known=2047
+12-29 07:41:45.613  4412  4485 I Unexplode: GW scene again
+12-29 07:42:12.495  4412  4485 I Unexplode: GW result 6s 312m score 62 TOWER at 2.02 of 1.88 fuel 1.00 cores 0 nerve 0 graze 0/0/0 wide 0 alone 2 snap 0 shard 0 level 1.0 over 0 fps 5 low 5 of 60 sharp 0.66 heat 0 best=12207
+12-29 07:42:12.904  4412  4485 I Unexplode: GW scene result_again
+12-29 07:42:15.223  4412  4485 I Unexplode: GW scene title_best
+12-29 07:42:17.744  4412  4485 I Unexplode: GW scene all done
+12-29 07:42:18.125  4412  4485 I Unexplode: GW scene again
+12-29 07:42:19.857  4412  4485 I Unexplode: GW run started seed=519049342850 known=2047
+12-29 07:42:50.451  8414  8414 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 07:42:50.459  8414  8414 I AndroidRuntime: Using default boot image
+12-29 07:42:50.459  8414  8414 I AndroidRuntime: Leaving lock profiling enabled
+12-29 07:42:50.699  8414  8414 D AndroidRuntime: Calling main entry com.android.commands.svc.Svc
+12-29 07:42:50.701  8414  8414 D AndroidRuntime: Shutting down VM
+12-29 07:42:50.749  8414  8425 I AndroidRuntime: NOTE: attach of thread 'Binder:8414_2' failed
+12-29 07:42:50.978  8427  8427 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 07:42:50.980  8427  8427 I AndroidRuntime: Using default boot image
+12-29 07:42:50.980  8427  8427 I AndroidRuntime: Leaving lock profiling enabled
+12-29 07:42:51.119  8427  8427 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-29 07:42:51.143  8427  8427 D AndroidRuntime: Shutting down VM
+12-29 07:42:51.216  1907  1943 D libEGL  : Emulator has host GPU support, qemu.gles is set to 1.
+12-29 07:42:51.288  1907  1943 D libEGL  : loaded /vendor/lib64/egl/libEGL_emulation.so
+12-29 07:42:51.289  1907  1943 D libEGL  : loaded /vendor/lib64/egl/libGLESv1_CM_emulation.so
+12-29 07:42:51.290  1907  1943 D libEGL  : loaded /vendor/lib64/egl/libGLESv2_emulation.so
+12-29 07:42:53.984  1907  1943 E libEGL  : call to OpenGL ES API with no current context (logged once per thread)
+12-29 07:42:54.243  8444  8444 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 07:42:54.245  8444  8444 I AndroidRuntime: Using default boot image
+12-29 07:42:54.245  8444  8444 I AndroidRuntime: Leaving lock profiling enabled
+12-29 07:42:54.287  8444  8444 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-29 07:42:54.299  8444  8444 D AndroidRuntime: Shutting down VM
+12-29 07:42:55.941  8472  8472 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 07:42:55.943  8472  8472 I AndroidRuntime: Using default boot image
+12-29 07:42:55.943  8472  8472 I AndroidRuntime: Leaving lock profiling enabled
+12-29 07:42:56.092  8472  8472 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-29 07:42:56.098  8472  8472 D AndroidRuntime: Shutting down VM
+12-29 07:42:56.139  8472  8482 I AndroidRuntime: NOTE: attach of thread 'Binder:8472_1' failed
+12-29 07:43:00.708  8483  8483 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 07:43:00.730  8483  8483 I AndroidRuntime: Using default boot image
+12-29 07:43:00.730  8483  8483 I AndroidRuntime: Leaving lock profiling enabled
+12-29 07:43:00.848  8483  8483 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-29 07:43:00.860  8483  8483 D AndroidRuntime: Shutting down VM
+12-29 07:43:03.930  8499  8499 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 07:43:03.931  8499  8499 I AndroidRuntime: Using default boot image
+12-29 07:43:03.931  8499  8499 I AndroidRuntime: Leaving lock profiling enabled
+12-29 07:43:03.976  8499  8499 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-29 07:43:03.988  8499  8499 D AndroidRuntime: Shutting down VM
+12-29 07:43:05.420  8527  8527 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 07:43:05.422  8527  8527 I AndroidRuntime: Using default boot image
+12-29 07:43:05.422  8527  8527 I AndroidRuntime: Leaving lock profiling enabled
+12-29 07:43:05.476  8527  8527 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-29 07:43:05.481  8527  8527 D AndroidRuntime: Shutting down VM
+12-29 07:43:09.590  8538  8538 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 07:43:09.592  8538  8538 I AndroidRuntime: Using default boot image
+12-29 07:43:09.592  8538  8538 I AndroidRuntime: Leaving lock profiling enabled
+12-29 07:43:09.656  8538  8538 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-29 07:43:09.682  8538  8538 D AndroidRuntime: Shutting down VM
+12-29 07:43:12.802  8551  8551 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 07:43:12.803  8551  8551 I AndroidRuntime: Using default boot image
+12-29 07:43:12.804  8551  8551 I AndroidRuntime: Leaving lock profiling enabled
+12-29 07:43:12.846  8551  8551 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-29 07:43:12.861  8551  8551 D AndroidRuntime: Shutting down VM
+12-29 07:43:14.221  8579  8579 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 07:43:14.225  8579  8579 I AndroidRuntime: Using default boot image
+12-29 07:43:14.226  8579  8579 I AndroidRuntime: Leaving lock profiling enabled
+12-29 07:43:14.332  8579  8579 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-29 07:43:14.420  8579  8579 D AndroidRuntime: Shutting down VM
+12-29 07:43:20.562  8596  8596 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 07:43:20.564  8596  8596 I AndroidRuntime: Using default boot image
+12-29 07:43:20.564  8596  8596 I AndroidRuntime: Leaving lock profiling enabled
+12-29 07:43:20.629  8596  8596 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+12-29 07:43:20.638  8596  8596 D AndroidRuntime: Shutting down VM

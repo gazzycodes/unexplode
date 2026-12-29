@@ -1,0 +1,6 @@
+      6 all: dark is over
+     12 all: graphics not ready: java.lang.IllegalStateException: shader full/down: 
+      6 all: graphics rebuilt
+      6 blink: dark is over
+     12 blink: graphics not ready: java.lang.IllegalStateException: shader full/down: 
+      6 blink: graphics rebuilt
