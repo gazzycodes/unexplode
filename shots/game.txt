@@ -1,0 +1,106 @@
+12-29 07:28:15.757  4287  4333 D libEGL  : loaded /vendor/lib64/egl/libEGL_emulation.so
+12-29 07:28:15.759  4287  4333 D libEGL  : loaded /vendor/lib64/egl/libGLESv1_CM_emulation.so
+12-29 07:28:15.760  4287  4333 D libEGL  : loaded /vendor/lib64/egl/libGLESv2_emulation.so
+12-29 07:28:15.871  4287  4287 I Unexplode: GW step window
+12-29 07:28:16.169  4287  4341 I Unexplode: GW step save
+12-29 07:28:16.259  4287  4341 I Unexplode: GW step shaders
+12-29 07:28:17.234  4403  4403 D nativeloader: InitLlndkLibrariesProduct: libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libRS.so:libandroid_net.so:libbinder_ndk.so:libc.so:libcgrouprc.so:libclang_rt.asan-x86_64-android.so:libcom.android.tethering.connectivity_native.so:libdl.so:libft2.so:liblog.so:libm.so:libmediandk.so:libnativewindow.so:libneuralnetworks.so:libselinux.so:libsync.so:libvndksupport.so:libvulkan.so
+12-29 07:28:17.405  4392  4392 D nativeloader: InitLlndkLibrariesProduct: libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libRS.so:libandroid_net.so:libbinder_ndk.so:libc.so:libcgrouprc.so:libclang_rt.asan-x86_64-android.so:libcom.android.tethering.connectivity_native.so:libdl.so:libft2.so:liblog.so:libm.so:libmediandk.so:libnativewindow.so:libneuralnetworks.so:libselinux.so:libsync.so:libvndksupport.so:libvulkan.so
+12-29 07:28:17.437  4419  4419 D nativeloader: InitLlndkLibrariesProduct: libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libRS.so:libandroid_net.so:libbinder_ndk.so:libc.so:libcgrouprc.so:libclang_rt.asan-x86_64-android.so:libcom.android.tethering.connectivity_native.so:libdl.so:libft2.so:liblog.so:libm.so:libmediandk.so:libnativewindow.so:libneuralnetworks.so:libselinux.so:libsync.so:libvndksupport.so:libvulkan.so
+12-29 07:28:17.950  4287  4341 I Unexplode: GW step words
+12-29 07:28:17.990  4287  4341 I Unexplode: GW step sound
+12-29 07:28:18.974  4287  4341 I Unexplode: GW step first picture
+12-29 07:28:18.974  4287  4341 I Unexplode: GW started best=0 runs=0 rules=1
+12-29 07:28:25.243  4287  4341 I Unexplode: GW scene title
+12-29 07:28:26.169  4287  4341 I Unexplode: GW open and drawing
+12-29 07:28:30.194  4287  4341 I Unexplode: GW scene settings
+12-29 07:28:33.269  4287  4341 I Unexplode: GW scene menu
+12-29 07:28:33.284  4843  4843 D nativeloader: InitLlndkLibrariesProduct: libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libRS.so:libandroid_net.so:libbinder_ndk.so:libc.so:libcgrouprc.so:libclang_rt.asan-x86_64-android.so:libcom.android.tethering.connectivity_native.so:libdl.so:libft2.so:liblog.so:libm.so:libmediandk.so:libnativewindow.so:libneuralnetworks.so:libselinux.so:libsync.so:libvndksupport.so:libvulkan.so
+12-29 07:28:34.719  4287  4341 I Unexplode: GW scene topics
+12-29 07:28:36.079  4971  4971 D nativeloader: InitLlndkLibrariesProduct: libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libRS.so:libandroid_net.so:libbinder_ndk.so:libc.so:libcgrouprc.so:libclang_rt.asan-x86_64-android.so:libcom.android.tethering.connectivity_native.so:libdl.so:libft2.so:liblog.so:libm.so:libmediandk.so:libnativewindow.so:libneuralnetworks.so:libselinux.so:libsync.so:libvndksupport.so:libvulkan.so
+12-29 07:28:36.785  4287  4341 I Unexplode: GW scene guide_hold
+12-29 07:28:43.012  4287  4341 I Unexplode: GW scene guide_fuel
+12-29 07:28:44.864  4287  4341 I Unexplode: GW scene guide_edges
+12-29 07:28:47.090  4287  4341 I Unexplode: GW scene guide_debris
+12-29 07:28:48.554  5256  5256 D nativeloader: InitLlndkLibrariesProduct: libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libRS.so:libandroid_net.so:libbinder_ndk.so:libc.so:libcgrouprc.so:libclang_rt.asan-x86_64-android.so:libcom.android.tethering.connectivity_native.so:libdl.so:libft2.so:liblog.so:libm.so:libmediandk.so:libnativewindow.so:libneuralnetworks.so:libselinux.so:libsync.so:libvndksupport.so:libvulkan.so
+12-29 07:28:54.810  4287  4341 I Unexplode: GW scene guide_grades
+12-29 07:28:58.289  5524  5524 D nativeloader: InitLlndkLibrariesProduct: libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libRS.so:libandroid_net.so:libbinder_ndk.so:libc.so:libcgrouprc.so:libclang_rt.asan-x86_64-android.so:libcom.android.tethering.connectivity_native.so:libdl.so:libft2.so:liblog.so:libm.so:libmediandk.so:libnativewindow.so:libneuralnetworks.so:libselinux.so:libsync.so:libvndksupport.so:libvulkan.so
+12-29 07:28:58.448  5560  5560 D nativeloader: InitLlndkLibrariesProduct: libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libRS.so:libandroid_net.so:libbinder_ndk.so:libc.so:libcgrouprc.so:libclang_rt.asan-x86_64-android.so:libcom.android.tethering.connectivity_native.so:libdl.so:libft2.so:liblog.so:libm.so:libmediandk.so:libnativewindow.so:libneuralnetworks.so:libselinux.so:libsync.so:libvndksupport.so:libvulkan.so
+12-29 07:28:59.763  5560  5662 D libEGL  : loaded /vendor/lib64/egl/libEGL_emulation.so
+12-29 07:28:59.769  5560  5662 D libEGL  : loaded /vendor/lib64/egl/libGLESv1_CM_emulation.so
+12-29 07:28:59.780  5560  5662 D libEGL  : loaded /vendor/lib64/egl/libGLESv2_emulation.so
+12-29 07:29:00.111  5782  5782 D nativeloader: InitLlndkLibrariesProduct: libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libRS.so:libandroid_net.so:libbinder_ndk.so:libc.so:libcgrouprc.so:libclang_rt.asan-x86_64-android.so:libcom.android.tethering.connectivity_native.so:libdl.so:libft2.so:liblog.so:libm.so:libmediandk.so:libnativewindow.so:libneuralnetworks.so:libselinux.so:libsync.so:libvndksupport.so:libvulkan.so
+12-29 07:29:00.500  4287  4341 I Unexplode: GW scene guide_snap
+12-29 07:29:06.053  4287  4341 I Unexplode: GW scene guide_chain
+12-29 07:29:07.797  4287  4341 I Unexplode: GW scene guide_score
+12-29 07:29:09.789  4287  4341 I Unexplode: GW scene guide_district
+12-29 07:29:21.007  4287  4341 I Unexplode: GW scene guide_over
+12-29 07:29:22.831  4287  4341 I Unexplode: GW scene guide_screen
+12-29 07:29:24.818  4287  4341 I Unexplode: GW scene guide_practice
+12-29 07:29:27.027  4287  4341 I Unexplode: GW scene guide_tower
+12-29 07:29:28.981  4287  4341 I Unexplode: GW scene guide_wall
+12-29 07:29:30.996  4287  4341 I Unexplode: GW scene guide_train
+12-29 07:29:33.016  4287  4341 I Unexplode: GW scene guide_crystals
+12-29 07:29:35.845  4287  4341 I Unexplode: GW scene guide_roof
+12-29 07:29:37.645  4287  4341 I Unexplode: GW scene guide_road
+12-29 07:29:39.765  4287  4341 I Unexplode: GW scene guide_shard
+12-29 07:29:41.943  4287  4341 I Unexplode: GW scene guide_turbine
+12-29 07:29:43.837  4287  4341 I Unexplode: GW scene guide_core
+12-29 07:29:45.874  4287  4341 I Unexplode: GW scene guide_avenue
+12-29 07:29:47.899  4287  4341 I Unexplode: GW scene guide_void
+12-29 07:29:50.119  4287  4341 I Unexplode: GW scene topics_again
+12-29 07:29:52.005  4287  4341 I Unexplode: GW scene core_page
+12-29 07:29:53.810  4287  4341 I Unexplode: GW practice CORE
+12-29 07:29:54.025  4287  4341 I Unexplode: GW scene practice
+12-29 07:30:10.159  4287  4341 I Unexplode: GW practice over CORE beaten 0
+12-29 07:30:10.706  4287  4341 I Unexplode: GW scene core_got_you
+12-29 07:30:12.654  4287  4341 I Unexplode: GW scene void
+12-29 07:30:14.844  4287  4341 I Unexplode: GW scene back
+12-29 07:30:15.559  4287  4341 I Unexplode: GW run started seed=167696838129 known=0
+12-29 07:30:23.094  4287  4341 I Unexplode: GW scene lesson
+12-29 07:30:25.190  4287  4341 I Unexplode: GW scene paused
+12-29 07:30:28.017  4287  4341 I Unexplode: GW run started seed=41 known=2047
+12-29 07:30:28.223  4287  4341 I Unexplode: GW scene run_1_1
+12-29 07:30:32.397  4287  4341 I Unexplode: GW scene run_1_2
+12-29 07:30:36.436  4287  4341 I Unexplode: GW scene run_1_3
+12-29 07:30:40.416  4287  4341 I Unexplode: GW scene run_1_4
+12-29 07:31:04.447  4287  4341 I Unexplode: GW sharpness 0.68 capped=false fps=6.576122
+12-29 07:31:25.952  4287  4341 I Unexplode: GW scene boom_1
+12-29 07:31:28.061  4287  4341 I Unexplode: GW scene next_1
+12-29 07:31:33.209  4287  4341 I Unexplode: GW sharpness 0.66 capped=false fps=7.287828
+12-29 07:31:48.574  4287  4341 I Unexplode: GW result 26s 1719m score 9861 TOWER at 2.03 of 0.95 fuel 1.00 cores 1 nerve 15 graze 0/6/2 wide 0 alone 2 snap 7 shard 1 level 3.2 over 1 fps 7 low 7 of 60 sharp 0.66 heat 0 best=9861
+12-29 07:31:48.992  4287  4341 I Unexplode: GW scene result_1
+12-29 07:31:52.812  4287  4341 I Unexplode: GW run started seed=42 known=2047
+12-29 07:31:53.126  4287  4341 I Unexplode: GW scene run_2_1
+12-29 07:31:57.203  4287  4341 I Unexplode: GW scene run_2_2
+12-29 07:32:01.160  4287  4341 I Unexplode: GW scene run_2_3
+12-29 07:32:05.170  4287  4341 I Unexplode: GW scene run_2_4
+12-29 07:32:34.846  4287  4341 I Unexplode: GW scene boom_2
+12-29 07:32:37.013  4287  4341 I Unexplode: GW scene next_2
+12-29 07:32:54.797  4287  4341 I Unexplode: GW result 22s 1491m score 2231 TOWER at 1.98 of 1.07 fuel 1.00 cores 1 nerve 7 graze 0/2/3 wide 0 alone 3 snap 3 shard 0 level 4.4 over 0 fps 7 low 6 of 60 sharp 0.66 heat 0 best=9861
+12-29 07:32:55.330  4287  4341 I Unexplode: GW scene result_2
+12-29 07:32:58.991  4287  4341 I Unexplode: GW run started seed=43 known=2047
+12-29 07:32:59.177  4287  4341 I Unexplode: GW scene run_3_1
+12-29 07:33:03.338  4287  4341 I Unexplode: GW scene run_3_2
+12-29 07:33:07.498  4287  4341 I Unexplode: GW scene run_3_3
+12-29 07:33:11.656  4287  4341 I Unexplode: GW scene run_3_4
+12-29 07:33:41.851  4287  4341 I Unexplode: GW scene boom_3
+12-29 07:33:43.903  4287  4341 I Unexplode: GW scene next_3
+12-29 07:34:07.156  4287  4341 I Unexplode: GW result 23s 1920m score 12207 TRAIN at 2.32 of 1.10 fuel 1.00 cores 1 nerve 14 graze 1/4/5 wide 0 alone 2 snap 5 shard 1 level 5.9 over 1 fps 7 low 7 of 60 sharp 0.66 heat 0 best=12207
+12-29 07:34:07.553  4287  4341 I Unexplode: GW scene result_3
+12-29 07:34:11.487  4287  4341 I Unexplode: GW run started seed=403620390900 known=2047
+12-29 07:34:11.592  4287  4341 I Unexplode: GW scene again
+12-29 07:34:21.447  4287  4341 I Unexplode: GW result 2s 129m score 25 TOWER at 2.49 of 1.50 fuel 1.00 cores 0 nerve 0 graze 0/0/0 wide 0 alone 0 snap 0 shard 0 level 1.0 over 0 fps 7 low 7 of 60 sharp 0.66 heat 0 best=12207
+12-29 07:34:21.975  4287  4341 I Unexplode: GW scene result_again
+12-29 07:34:24.177  4287  4341 I Unexplode: GW scene title_best
+12-29 07:34:26.693  4287  4341 I Unexplode: GW scene all done
+12-29 07:34:27.057  4287  4341 I Unexplode: GW scene again
+12-29 07:34:28.814  4287  4341 I Unexplode: GW run started seed=420949508258 known=2047
+12-29 07:34:54.603  8899  8899 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-29 07:34:54.637  8899  8899 I AndroidRuntime: Using default boot image
+12-29 07:34:54.637  8899  8899 I AndroidRuntime: Leaving lock profiling enabled
+12-29 07:34:55.165  8899  8899 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-29 07:34:55.452  8899  8899 D AndroidRuntime: Calling main entry com.android.commands.svc.Svc
+12-29 07:34:55.455  8899  8899 D AndroidRuntime: Shutting down VM
+12-29 07:34:55.482  8899  8912 I AndroidRuntime: NOTE: attach of thread 'binder:8899_1' failed
+12-29 07:34:57.142   518   562 E libEGL  : call to OpenGL ES API with no current context (logged once per thread)
