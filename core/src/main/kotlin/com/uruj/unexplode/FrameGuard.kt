@@ -82,7 +82,9 @@ class FrameGuard(
             val slow = load / heavy; heavy = 0; load = 0f
             if (!hot && drops >= 2 && slow > first * 0.985f) {          // a third fewer pixels and hardly a faster frame: something else holds it back, most likely the screen's own rate or the processor
                 scale = firstScale; drops = 0; excuse = grace; grace = (grace * 3f).coerceAtMost(600f)
-                settle(); return true
+                // on a fast screen that means pictures of one and of two beats in turn, which looks worse than an even 60: his three runs of 67
+                if (refresh > 80f && !capped && slow > 1f / 75f) { capped = true; cappedFor = 0f; excuse = 0f; settle(80) } else settle()
+                return true
             }
             if (drops == 0) { first = slow; firstScale = scale }
             if (sinceRaise < 16f) wait = (wait * 2f).coerceAtMost(120f)      // that raise was too much for this phone right now

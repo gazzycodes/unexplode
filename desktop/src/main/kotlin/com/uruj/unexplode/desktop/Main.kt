@@ -37,7 +37,9 @@ class DesktopPlatform(private val sound: Boolean) : Platform {
     override val refresh get() = 60f
     override fun wantFps(fps: Int) {}
     override val versionName = "desktop"
-    override fun copy(text: String) { println(text) }
+    var clip = ""; override var elder = false
+    override fun copy(text: String) { println(text); clip = text }
+    override fun paste() = clip
 }
 
 /** Play on a computer: hold the mouse button or the space bar. */

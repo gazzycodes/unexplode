@@ -2,7 +2,7 @@
 # Runs inside the CI emulator with the debug build: walks through every screen, plays, leaves and comes back, and fails on any crash.
 set -u
 mkdir -p shots
-P=com.uruj.unexplode.debug
+P=com.urujlabs.unexplode.debug
 adb install -r out/Unexplode-debug.apk || exit 1
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell svc power stayon true

@@ -121,21 +121,23 @@ object Models {
         val hx = h.len / 2; val hy = h.thick / 2; val n = 5; val land = 2 * h.b / Tuning.G; o.box[2] = -1f
         for (i in 0 until n) for (k in 0..1) { o.put(-hx + (i + 0.5f) * h.len / n, hy * 0.5f, (k - 0.5f) * h.half, land, h.len / n / 2, hy * 0.5f, h.half / 2, 6, r.nextFloat(), hot = 0.6f); o.put(-hx + (i + 0.5f) * h.len / n + r.f(-0.4f, 0.4f), -hy * 0.45f, (k - 0.5f) * h.half * 0.9f, land, h.len / n / 2 * r.f(0.7f, 1f), hy * 0.55f, h.half / 2 * r.f(0.7f, 1f), 0, r.nextFloat(), hot = 0.6f) }
         for (e in intArrayOf(-1, 1)) o.put(e * hx * 0.72f, hy + 2.6f, 0f, land, 0.10f, 2.8f, 0.10f, 7, r.nextFloat()); for (e in intArrayOf(-1, 1)) o.put(e * hx * 0.72f, hy + 5.4f, 0f, land, 0.5f, 0.16f, 0.4f, 3, r.nextFloat(), extra = 1f)
-        for (e in intArrayOf(-1, 1)) o.put(0f, -hy * 0.95f, e * (h.half - 0.1f), land, hx, 0.13f, 0.13f, 4, r.nextFloat())
+        // its edges say what happens if you let go now, as with everything that can hit you
+        for (e in intArrayOf(-1, 1)) { o.put(0f, -hy + 0.02f, e * (h.half - 0.05f), land, hx, 0.14f, 0.16f, 3, r.nextFloat(), extra = 0.8f); o.put(0f, hy - 0.05f, e * (h.half - 0.02f), land, hx, 0.09f, 0.10f, 3, r.nextFloat(), extra = 0.5f); o.put(e * (hx - 0.05f), -hy + 0.02f, 0f, land, 0.14f, 0.14f, h.half, 3, r.nextFloat(), extra = 0.8f) }
         // earth and pipes under it never climb higher than it does
         for (i in 0 until 130) o.put(r.f(-hx, hx) * 0.9f, r.f(-3f, 0f) - hy, r.f(-h.half, h.half), 0f, r.f(0.15f, 0.9f), r.f(0.15f, 0.8f), r.f(0.15f, 0.9f), if (i % 6 == 0) 7 else 0, r.nextFloat(), r.f(-5f, 5f), h.b * r.f(0.2f, 0.86f), r.f(-5f, 5f), r.f(-5f, 5f), hot = 1.6f)
         for (i in 0 until 24) o.puff(r.f(-hx, hx) * 0.7f, r.f(0f, 2f), r.f(-4f, 4f), r.f(0f, 0.25f), r.f(-6f, 6f), h.b * r.f(0.4f, 1.9f), r.f(-6f, 6f), r.f(2.5f, 5.5f), r.f(0.9f, 2f), if (i % 3 == 0) 1f else 0f, 1f, r.nextFloat())
     }
 
+    /** What stands round the core and the void: two masts, and the gate you fly through. What burns in it is one smooth shape of its own, not made of pieces. */
     private fun core(h: Hazard, o: Pieces, r: Random) {
-        val g = PI.toFloat() * (3f - sqrt(5f)); val n = 260; o.box[2] = -1f
-        // a crust that swims in it and never leaves it: nothing flies about that you could take for the danger
-        for (i in 0 until n) { val y = 1f - 2f * (i + 0.5f) / n; val q = sqrt(1f - y * y); val a = g * i; val s = r.f(0.35f, 1.3f); o.put(cos(a) * q, y, sin(a) * q, 0f, s, s * r.f(0.3f, 1f), s, if (i % 5 == 0) 7 else 0, r.nextFloat(), r.f(0.90f, 0.96f), 0.6f, 0f, r.f(-2f, 2f), 2, 1.2f) }
-        // its rim: plates that ride on the very edge of it, before and behind
-        for (e in intArrayOf(-1, 1)) for (i in 0 until 40) { val a = i / 40f * 6.283f; o.put(cos(a), sin(a), e * 1f, 0f, 0.75f, 0.75f, 0.5f, 7, r.nextFloat(), 1f, 0.8f, 0f, 0f, 2) }
-        // the frame it hangs in, and the door you fly through: what may come down to its lintel is what may come down to you
-        for (e in intArrayOf(-1, 1)) for (j in 0 until 9) o.put(e * (Tuning.STREET - 0.6f), 3f + j * 6f, 0f, NEVER, 1.2f, 3.05f, 1.6f, 7, r.nextFloat(), mode = 3)
-        val top = Tuning.H + Tuning.R + 0.35f; for (z in intArrayOf(-1, 1)) { val d = z * h.half; o.put(0f, top, d, NEVER, 7.2f, 0.20f, 0.20f, 3, 0.5f, mode = 3, extra = 1.4f); for (e in intArrayOf(-1, 1)) { o.put(e * 7.0f, top / 2, d, NEVER, 0.20f, top / 2, 0.20f, 3, 0.5f, mode = 3, extra = 1.0f); o.put(e * 7.0f, 0.4f, d, NEVER, 0.8f, 0.4f, 0.8f, 7, r.nextFloat(), mode = 3) } }
+        o.box[2] = -1f
+        fun put(x: Float, y: Float, z: Float, hx: Float, hy: Float, hz: Float, mat: Int, light: Float = 0f) = o.put(x, y, z, NEVER, hx, hy, hz, mat, 0.5f, mode = 3, extra = light)
+        for (e in intArrayOf(-1, 1)) { val x = e * (Tuning.STREET - 0.7f); put(x, 31f, 0f, 1.0f, 31f, 1.5f, 7); for (z in intArrayOf(-1, 1)) put(x - e * 1.02f, 31f, z * 0.9f, 0.05f, 30f, 0.10f, 3, 0.35f); for (j in 0..3) { put(x - e * 0.5f, 14f + j * 13f, 0f, 1.7f, 0.9f, 2.1f, 7); put(x - e * 2.22f, 14f + j * 13f, 0f, 0.05f, 0.22f, 1.5f, 3, 0.8f) } }
+        // three ribs with their lights on the inside: what may come down to their lintel is what may come down to you
+        val top = Tuning.H + Tuning.R + 0.35f
+        for (z in intArrayOf(-1, 0, 1)) { val d = z * h.half; put(0f, top + 0.42f, d, 9.0f, 0.28f, 0.55f, 7); put(0f, top, d, 7.0f, 0.13f, 0.30f, 3, 1.3f)
+            for (e in intArrayOf(-1, 1)) { put(e * 8.0f, top / 2, d, 0.78f, top / 2 + 0.3f, 0.85f, 7); put(e * 8.75f, 2.2f, d, 0.75f, 2.2f, 1.2f, 7); put(e * 7.14f, top / 2, d, 0.08f, top / 2, 0.26f, 3, 1.0f); put(e * 8.4f, top + 0.55f, d, 0.9f, 0.55f, 0.95f, 7) } }
+        for (e in intArrayOf(-1, 1)) { put(e * 7.35f, top + 0.35f, 0f, 0.35f, 0.35f, h.half, 7); put(e * 7.05f, top, 0f, 0.07f, 0.07f, h.half, 3, 0.8f) }
         for (i in 0 until 12) { val a = r.f(0f, 6.283f); o.puff(cos(a) * 8f, Tuning.CORE_Y + sin(a) * 8f, 0f, r.f(0f, 0.3f), cos(a) * 24f, sin(a) * 24f, r.f(-14f, 14f), r.f(4f, 7f), r.f(1.2f, 2f), 0f, 1f, r.nextFloat()) }
     }
 
@@ -160,9 +162,9 @@ object Models {
         o.box[2] = -1f; val w = Tuning.WIDE; val l = Tuning.BLADE
         for (q in 0..3) { val cx = if (q == 0) 1f else if (q == 2) -1f else 0f; val cy = if (q == 1) 1f else if (q == 3) -1f else 0f
             fun box(d: Float, side: Float, z: Float, along: Float, across: Float, deep: Float, m: Int, ex: Float = 0f) = o.put(cx * d - cy * side, cy * d + cx * side, z, NEVER, if (cx != 0f) along else across, if (cx != 0f) across else along, deep, m, r.nextFloat(), extra = ex)
-            box(l * 0.36f, 0f, 0f, l * 0.36f - 0.8f, w * 0.75f, 0.75f, 7); box(l * 0.80f, 0f, 0f, l * 0.20f - 0.05f, w, 0.55f, 7); for (e in intArrayOf(-1, 1)) box(l * 0.56f, e * (w - 0.08f), -0.5f, l * 0.42f, 0.10f, 0.16f, 3, 0.9f); box(l - 0.14f, 0f, 0f, 0.14f, w, 0.62f, 3, 1f)
-            for (i in 0 until 4) box(3f + i * 2.6f, 0f, -0.75f, 0.9f, w * 0.45f, 0.10f, 7) }
-        for (i in 0 until 8) { val a = i / 8f * 6.283f; o.put(cos(a) * 1.7f, sin(a) * 1.7f, 0f, NEVER, 0.8f, 0.8f, 1.3f, 7, r.nextFloat()); o.put(cos(a) * 1.2f, sin(a) * 1.2f, -1.32f, NEVER, 0.28f, 0.28f, 0.10f, 3, r.nextFloat(), extra = 1f) }
+            box(l * 0.36f, 0f, 0f, l * 0.36f - 0.8f, w * 0.62f, 0.95f, 9); box(l * 0.60f, 0f, 0.1f, l * 0.40f - 0.05f, w, 0.55f, 9); for (e in intArrayOf(-1, 1)) box(l * 0.56f, e * (w - 0.08f), -0.5f, l * 0.42f, 0.10f, 0.16f, 3, 0.9f); box(l - 0.14f, 0f, 0f, 0.14f, w, 0.62f, 3, 1f)
+        }
+        o.put(0f, 0f, 0.1f, NEVER, 1.5f, 1.5f, 1.0f, 9, 0.5f)
         // the frame it hung in, torn on one side
         for (e in intArrayOf(-1, 1)) { for (j in 0 until 9) o.put(e * (Tuning.STREET - 0.4f), 2.5f + j * 5f, 2.6f, NEVER, 0.9f, 2.45f, 0.9f, 7, r.nextFloat(), mode = 3); o.put(e * 7.4f, Tuning.HUB, 2.6f, NEVER, 6.4f, 0.55f, 0.5f, 7, r.nextFloat(), mode = 3); o.put(e * 7.4f, Tuning.HUB + 0.62f, 2.0f, NEVER, 6.2f, 0.07f, 0.07f, 3, r.nextFloat(), mode = 3, extra = 0.5f) }
         for (i in 0 until 60) { val a = r.f(0f, 6.283f); val d = r.f(1f, 13f); o.put(cos(a) * d, Tuning.HUB + sin(a) * d, r.f(-1f, 3f), r.f(0f, 0.2f), r.f(0.1f, 0.5f), r.f(0.1f, 0.5f), r.f(0.1f, 0.5f), if (i % 3 == 0) 2 else 7, r.nextFloat(), cos(a) * r.f(3f, 16f), sin(a) * r.f(3f, 16f), r.f(-10f, 10f), r.f(-7f, 7f), 3, 1.5f) }

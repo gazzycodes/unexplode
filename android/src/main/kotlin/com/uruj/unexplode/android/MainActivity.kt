@@ -140,6 +140,8 @@ class MainActivity : AndroidApplication(), Platform {
     private val power by lazy { getSystemService(POWER_SERVICE) as PowerManager }
     override val heat: Int get() = try { if (Build.VERSION.SDK_INT >= 29) power.currentThermalStatus else -1 } catch (_: Exception) { -1 }
 
+    override fun paste(): String = try { (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager).primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString() ?: "" } catch (e: Exception) { "" }
+    override val elder by lazy { try { packageManager.getPackageInfo("com.uruj.unexplode", 0); true } catch (e: Exception) { false } }
     override fun copy(text: String) = runOnUiThread { (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(ClipData.newPlainText("Unexplode test report", text)) }
 
     override fun openAudio(): PcmOut? = try {

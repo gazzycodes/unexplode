@@ -96,7 +96,7 @@ class Sim(val seed: Long, start: Int = 0, /** For practice: a street with nothin
         val dt = Tuning.DT * slow * lessonSlow; time += dt
         // a finger that lifts a blink too soon is helped over that blink
         var on = hold; if (!hold && back && foe != null && foeAir < 0f && grace > 0f && (grace < Tuning.grace(level) || foresee(foe!!, 0f, grace) > 0f)) { on = true; grace -= dt } else if (hold) grace = Tuning.grace(level)
-        val was = back; back = on && over <= 0f && fuel > 0f && !(empty && hold); if (!hold) empty = false
+        val was = back; back = on && over <= 0f && fuel > 0f && !(empty && hold); if (!hold || fuel > 0.12f) empty = false          // a finger that stayed down through an empty tank works again as soon as there is fuel
         if (hold && over <= 0f && fuel <= 0f && !empty) { empty = true; back = false; events += Event(Ev.DRY) }
         if (back && !was) { events += Event(Ev.HOLD); heldFor = 0f }; if (!back && was) { events += Event(Ev.LET, k = heldFor); foe?.let { if (fuel > 0f && (calm == null || Street.SNAP in marks) && !it.snap && it.safeFor > 0f && it.safeFor <= Tuning.snap(level)) snap(it) } }
         if (back) { heldFor += dt; if (armed == null) fuel = max(0f, fuel - burn * (if (near?.kind == Kind.CORE && near.t <= 0f) Tuning.pinned(level) else 1f) * dt) }
@@ -168,7 +168,7 @@ class Sim(val seed: Long, start: Int = 0, /** For practice: a street with nothin
     /** For tests. */
     fun fuelTo(f: Float) { fuel = f }
     /** The first core of your life is not lost for want of fuel. */
-    fun gift(f: Float) { fuel = max(fuel, f) }
+    fun gift(f: Float) { fuel = max(fuel, f); empty = false }
     /** One more chance: you are whole again, with some fuel and a clear road. Nothing offers it yet. */
     fun secondWind(f: Float = 0.6f) { if (!dead) return; dead = false; killer = null; dry = false; empty = false; hold = false; back = false; fuel = max(fuel, f); w = 1f; slow = 1f; for (h in hazards) if (!h.done && !h.kind.prize && h.z - z < v * 1.6f) { if (h.last) { h.done = true; h.smash = 0f; armed = h; charge = 0f } else smash(h, false) } }
     /** For the guide: the line is almost full, and one more close call sets it off. */
@@ -182,6 +182,8 @@ class Sim(val seed: Long, start: Int = 0, /** For practice: a street with nothin
         while (u < all + 0.5f) { x += (-Tuning.BACK - x) * min(1f, dt / Tuning.TURN); used += burn * (if (t <= 0f) Tuning.pinned(level) else 1f) * dt; t = h.tick(t, x, dt); u += dt; if (i++ % 4 == 3 && foresee(h, 0f, u) > 0.4f) return used }
         return 2f
     }
+    /** Is there still a hold that gets you past [h]? */
+    fun savable(h: Hazard): Boolean { var q = 0.05f; while (q < 3.2f) { if (foresee(h, 0f, q) > 0f) return true; q += 0.09f }; return false }
     /** What went wrong with the thing that ended it: 0 never held, 1 held too late, 2 let go too soon, 3 held too long. */
     var fault = 0; private set
     private fun blame(h: Hazard) { val held = if (h.boss) hazards.filter { it.boss && it.kind == h.kind }.maxOf { it.held } else h.held; fault = if (held <= 0.05f) 0 else if (back) (if (h.kind.defiant || h.kind == Kind.BRIDGE) 3 else 1) else if (h.kind.defiant || h.kind == Kind.BRIDGE) 3 else 2 }

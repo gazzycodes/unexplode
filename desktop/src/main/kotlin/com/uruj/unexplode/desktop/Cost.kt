@@ -17,7 +17,7 @@ object Cost {
                 for (seed in 1L..3L) {
                     if (end != null) { practise(end) } else begin(seed * 77); useBot(Bot(seed, Bot.Habit.CHOOSER, 0.02f, 0.05f)); var n = 0
                     renderer.mark = { k -> Gdx.gl.glFinish(); val t = System.nanoTime(); pass.merge(k, (t - at) / 1e6, Double::plus); at = t }
-                    while (n++ < 60 * 30 && !sim.dead) { drawing = if (end != null) n % 6 == 0 && sim.next()!!.let { it.live && it.z - sim.z < 60f } else n % 60 == 0; if (!drawing) { val t = System.nanoTime(); frame(1 / 60f); think += (System.nanoTime() - t) / 1e6; continue }; Gdx.gl.glFinish(); val t = System.nanoTime(); at = t; frame(1 / 60f); Gdx.gl.glFinish(); ms += (System.nanoTime() - t) / 1e6; blocks = maxOf(blocks, renderer.drawn) }
+                    while (n++ < 60 * (if (end != null) 20 else 30) && !sim.dead) { drawing = if (end != null) n % 30 == 0 && sim.hazards.any { it.kind == end && it.live && it.z - sim.z in 0f..60f } else n % 60 == 0; if (!drawing) { val t = System.nanoTime(); frame(1 / 60f); think += (System.nanoTime() - t) / 1e6; continue }; Gdx.gl.glFinish(); val t = System.nanoTime(); at = t; frame(1 / 60f); Gdx.gl.glFinish(); ms += (System.nanoTime() - t) / 1e6; blocks = maxOf(blocks, renderer.drawn) }
                 }
                 ms.sort(); think.sort(); println("${ms.size} frames, middle %.1f ms, slowest tenth from %.1f ms; rules and screens: middle %.2f ms, 99 of 100 under %.2f ms; most blocks $blocks".format(ms[ms.size / 2], ms[ms.size * 9 / 10], think[think.size / 2], think[think.size * 99 / 100]))
                 println("   " + pass.entries.joinToString("  ") { "${it.key} %.1f".format(it.value / ms.size) }); Gdx.app.exit()

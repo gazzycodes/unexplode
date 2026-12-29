@@ -21,7 +21,7 @@ enum class Topic(val group: Int, /** On its button. */ val label: String, val ti
     CHAIN(0, "Chain", "CHAIN", "CLOSE, a snap and a shard add 1, INSANE adds 2. It multiplies your points. Hold too long, pass too far away, and half of it is gone.", listOf(Kind.TOWER), intArrayOf(1, 0, 1, 0, 1, 3), setOf(Sign.SCORE, Sign.CHAIN), setOf(Ev.WIDE)),
     SCORE(0, "Score", "SCORE", "Points come from how far you fly, from close calls, snaps and shards times your chain, and from each district you finish.", listOf(Kind.TOWER, Kind.TRAIN), intArrayOf(1, 0), setOf(Sign.SCORE, Sign.CHAIN)),
     DISTRICT(0, "Districts", "DISTRICTS", "The line shows how far it is to the end of this one. Get past what waits there, and the next one is faster and tighter.", listOf(Kind.CORE), signs = setOf(Sign.WAY), tells = setOf(Ev.CORE, Ev.BOOM, Ev.NEXT)),
-    OVER(0, "Overdrive", "OVERDRIVE", "Close calls, snaps and shards fill the gold line. When it is full, you smash through everything for a few seconds, and your fuel comes back.", listOf(Kind.TOWER), intArrayOf(1, 0), setOf(Sign.DRIVE), setOf(Ev.READY, Ev.OVER, Ev.SMASH, Ev.CALM)),
+    OVER(0, "Overdrive", "OVERDRIVE", "Close calls, snaps and shards fill the gold line. When full, you smash through everything for a few seconds, no holding, and fuel refills.", listOf(Kind.TOWER), intArrayOf(1, 0), setOf(Sign.DRIVE), setOf(Ev.READY, Ev.OVER, Ev.SMASH, Ev.CALM)),
     SCREEN(0, "Screen", "THE SCREEN", "Blue bar: your fuel. The white mark on it: what the core will take. Gold line: overdrive.", listOf(Kind.TOWER, Kind.TRAIN), intArrayOf(1, 0), setOf(Sign.SCORE, Sign.CHAIN, Sign.PAUSE, Sign.WAY, Sign.FUEL, Sign.CORE_MARK, Sign.DRIVE)),
 
     PRACTICE(0, "Practice", "PRACTICE", "Open any danger or end in this guide and press PRACTISE to play it alone. It starts easy, gets harder and never touches your best.", listOf(Kind.CORE), signs = setOf(Sign.PRACTICE)),
@@ -35,7 +35,7 @@ enum class Topic(val group: Int, /** On its button. */ val label: String, val ti
     SHARD(1, "Shard", "TIME SHARD", "It can't hurt you. It crosses your way too early. Hold to pull it back until it turns gold, let go, and it fills your overdrive.", listOf(Kind.SHARD), tells = setOf(Ev.SHARD), about = Kind.SHARD),
     TURBINE(1, "Turbine", "TURBINE", "Pass between two blades. A short hold turns them back. Several in a row can also be the end of a district.", Kind.FAN),
 
-    CORE(2, "Core", "CORE", "You fly through the door. Fire in the door kills you. Hold while the door is red, let go when it is gold, and it all blows up behind you.", listOf(Kind.CORE), signs = setOf(Sign.DOOR), about = Kind.CORE),
+    CORE(2, "Core", "CORE", "A star over a gate. Its fire kills you. Hold while the gate is red and it shrinks. Let go when the gate is gold, and it blows up behind you.", listOf(Kind.CORE), signs = setOf(Sign.DOOR), about = Kind.CORE),
     AVENUE(2, "Avenue", "AVENUE", "Every house falls at once. They run on the same clock, so one long hold before the first one lifts them all.", Kind.AVENUE),
     VOID(2, "Void", "VOID", "It grows while you hold and shrinks when you let go. Save your holds for what would hit you on the way.", Kind.VOID);
 

@@ -10,7 +10,7 @@ android {
     namespace = "com.uruj.unexplode"
     compileSdk = 36
     defaultConfig {
-        applicationId = "com.uruj.unexplode"
+        applicationId = "com.urujlabs.unexplode"      // everything URUJ Labs makes lives under com.urujlabs; the code keeps its packages
         minSdk = 26
         targetSdk = 35      // 36 stops sending the Back key; move once the game listens the new way
         versionCode = build

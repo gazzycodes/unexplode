@@ -30,6 +30,10 @@ interface Platform {
     val heat: Int get() = -1
     /** Puts a text where the player can paste it. */
     fun copy(text: String) {}
+    /** What the player copied last. Only asked for when they press the button for it. */
+    fun paste(): String = ""
+    /** True when the first builds are still on this phone, under their old name. */
+    val elder: Boolean get() = false
     /** How far opening the game has got. An empty string means it is open and drawing. */
     fun step(s: String) {}
     /** Changes when Android throws the graphics context away while the app is in the background. */

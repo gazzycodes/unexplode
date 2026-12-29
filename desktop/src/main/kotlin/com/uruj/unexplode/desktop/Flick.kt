@@ -31,7 +31,7 @@ object Flick {
                     val now = ui.boxes.filter { it.word }; val names = now.map { plain(it.name) }.toSet()
                     for (b in now) { val k = plain(b.name); if (k.length < 2) continue; if (k !in seen) { val g = gone[k]; if (g != null && t - g < SHORT && k !in EVENTS) say("'$k' blinks: gone for %.2f s".format(t - g)); seen[k] = t }
                         val c = b.x + b.w / 2 to b.y + b.h / 2; val p = at[k]; if (p != null && k !in EVENTS && now.count { plain(it.name) == k } == 1 && (abs(p.first - c.first) > W * 0.05f && Regex("9|x9").matches(k).not() || abs(p.second - c.second) > H * 0.02f)) say("'$k' jumps"); at[k] = c }
-                    for (k in seen.keys.filter { it !in names }) { val d = t - seen.remove(k)!!; at.remove(k); gone[k] = t; if (d < SHORT && t - d > 0.05f && !sim.dead) say("'$k' stays for only %.2f s".format(d)) }
+                    for (k in seen.keys.filter { it !in names }) { val d = t - seen.remove(k)!!; at.remove(k); gone[k] = t; if (d < SHORT && t - d > 0.05f && !sim.dead && sim.over <= 0f) say("'$k' stays for only %.2f s".format(d)) }
                     val letters = now.filter { it.name.length == 1 && it.h > H * 0.03f }; if (name.startsWith("title")) { for (i in letters.indices) { val q = letters[i]; if (q.x < 0 || q.x + q.w > W || q.y + q.h > H) say("'${q.name}' leaves the screen"); for (j in 0 until i) if (q.hits(letters[j], 0.5f)) say("'${q.name}' covers '${letters[j].name}'") }; if (letters.size == 9 && letters.take(2).map { it.y }.distinct().size == 1 && letters.drop(2).map { it.y }.distinct().size == 1) whole++ }
                 }
                 if (demo(name)) for (x in held + free) if (x < 0.45f) say("the finger of the show changes its mind after %.1f s".format(x))

@@ -10,4 +10,6 @@ class FrameGuardTest {
     @Test fun aPhoneBetweenTwoSpeedsIsFoundOut() { val g = FrameGuard(0.8f); play(g, 120f, 8.6f, 40f); assertTrue(g.uneven) }
     @Test fun aFastPhoneKeepsItsSpeed() { val g = FrameGuard(0.8f); play(g, 120f, 5.5f, 60f); assertFalse(g.uneven); assertTrue(g.scale >= 0.8f) }
     @Test fun atNinetyTheSamePhoneIsEven() { val g = FrameGuard(0.8f); play(g, 90f, 8.6f, 60f); assertTrue("${g.fps}", g.fps > 88f); assertTrue(g.scale >= 0.74f) }
+    /** His three runs of 67: a screen of 90 where every other picture needs two beats, and no sharpness helps. An even 60 looks better. */
+    @Test fun ninetyThatCannotBeHeldBecomesAnEvenSixty() { val g = FrameGuard(0.8f); var t = 0f; var i = 0; while (t < 90f) { val beats = if (g.capped) 1 else if (i++ % 2 == 0) 1 else 2; val f = if (g.capped) 1f / 60f else beats / 90f; g.frame(f, 90f, true); t += f }; assertTrue(g.capped); assertTrue("${g.scale}", g.scale >= 0.79f); assertTrue("${g.fps}", g.fps < 61f) }
 }

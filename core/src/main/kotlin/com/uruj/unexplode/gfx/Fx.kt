@@ -86,7 +86,7 @@ class Fx {
         val to = s.district.toFloat() - min(1f, s.ride / 2.4f); if (hour < to) hour = min(to, hour + real * 0.6f)
         // while nothing can stop you, the day races past
         race = if (s.over > 0f) race + real * 1.25f else if (race > 0.01f) { val home = kotlin.math.ceil(race / HOURS.size) * HOURS.size; race += real * 5f; if (race >= home) 0f else race } else 0f
-        colours(max(0f, hour + race))
+        colours(if (look >= 0f) look else max(0f, hour + race))
         // running back, the sun and the signs go cold by themselves: the colours that warn you must not drown in theirs
         if (back > 0.01f) { val l = sun[0] * 0.3f + sun[1] * 0.55f + sun[2] * 0.15f; val k = 0.85f * back; sun[0] += (l * 0.8f - sun[0]) * k; sun[1] += (l - sun[1]) * k; sun[2] += (l * 1.25f - sun[2]) * k; val n0 = neon[0]; neon[0] += (neon[2] - neon[0]) * k; neon[2] += (max(n0, 0.4f) - neon[2]) * k }
         if (coreT >= 0f) { coreT += dt * s.w.coerceAtLeast(0f); if (coreT > 3f) coreT = -1f }
@@ -100,6 +100,8 @@ class Fx {
         shipPitch += (0.10f * back - 0.05f * kick - shipPitch) * b
         for (k in 0..0) { val i = trailAt * 6; trail[i] = shipX; trail[i + 1] = shipY; trail[i + 2] = s.z; trail[i + 3] = shipRoll; trail[i + 4] = back; trailAt = (trailAt + 1) % TRAIL; trailN = min(TRAIL, trailN + 1) }
     }
+    /** For pictures: the hour of this district, whatever is flown. */
+    var look = -1f
     /** For pictures: as if time ran back, or not. */
     fun force(b: Float) { back = b; sweep = 2f }
     private fun smooth(x: Float): Float { val q = x.coerceIn(0f, 1f); return q * q * (3f - 2f * q) }
